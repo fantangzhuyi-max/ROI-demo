@@ -1,815 +1,559 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAMDUO ROI Estimator</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    :root{
-      --bg:#f3f7fc;
-      --bg2:#eef4fb;
-      --card:rgba(255,255,255,.90);
-      --text:#0f172a;
-      --muted:#5f6f86;
-      --line:rgba(148,163,184,.22);
-      --shadow:0 20px 60px rgba(15,23,42,.10);
-      --shadow-soft:0 10px 30px rgba(15,23,42,.06);
-      --blue:#2563eb;
-      --blue2:#60a5fa;
-      --green:#059669;
-      --green-bg:#ecfdf5;
-      --amber:#b45309;
-      --amber-bg:#fff7ed;
-      --navy:#081225;
-      --navy2:#102445;
-      --navy3:#15386e;
-    }
-    *{box-sizing:border-box}
-    html,body{margin:0;padding:0}
-    body{
-      font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      color:var(--text);
-      background:
-        radial-gradient(circle at top left, rgba(96,165,250,.18), transparent 26%),
-        radial-gradient(circle at top right, rgba(14,165,233,.12), transparent 22%),
-        linear-gradient(180deg, #f8fbff 0%, var(--bg) 38%, var(--bg2) 100%);
-      min-height:100vh;
-      line-height:1.45;
-    }
-    .wrap{max-width:1280px;margin:0 auto;padding:28px 20px 42px}
-    .hero{
-      position:relative;
-      overflow:hidden;
-      border-radius:36px;
-      padding:42px;
-      color:#fff;
-      background:linear-gradient(135deg,var(--navy) 0%, var(--navy2) 48%, var(--navy3) 100%);
-      box-shadow:0 30px 80px rgba(13,27,57,.26);
-      margin-bottom:24px;
-      border:1px solid rgba(255,255,255,.08);
-    }
-    .badge{
-      display:inline-flex;
-      align-items:center;
-      gap:8px;
-      padding:8px 14px;
-      border-radius:999px;
-      background:rgba(255,255,255,.10);
-      border:1px solid rgba(255,255,255,.12);
-      font-size:12px;
-      font-weight:700;
-      letter-spacing:.06em;
-      text-transform:uppercase;
-    }
-    .hero h1{
-      font-size:clamp(32px, 5vw, 64px);
-      line-height:1.05;
-      margin:18px 0 14px;
-      max-width:860px;
-      letter-spacing:-0.04em;
-    }
-    .hero p{
-      margin:0;
-      max-width:860px;
-      color:rgba(255,255,255,.82);
-      font-size:16px;
-      line-height:1.7;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SAMDUO ROI Estimator | Same Input Comparison</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --navy:#071120;
+  --navy2:#102744;
+  --blue:#2563eb;
+  --amber:#b45309;
+  --green:#059669;
+  --text:#0f172a;
+  --muted:#64748b;
+  --line:rgba(148,163,184,.24);
+  --bg:#f4f8fd;
+  --soft:#f8fafc;
+  --shadow:0 22px 60px rgba(15,23,42,.10);
+  --shadow2:0 12px 30px rgba(15,23,42,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(circle at top left,rgba(96,165,250,.18),transparent 26%),
+    radial-gradient(circle at top right,rgba(34,211,238,.12),transparent 22%),
+    linear-gradient(180deg,#f8fbff 0%,#eef5fc 100%);
+  line-height:1.45;
+}
+.wrap{max-width:1360px;margin:0 auto;padding:28px 20px 52px}
+.hero{
+  border-radius:36px;
+  padding:34px 38px;
+  color:#fff;
+  background:linear-gradient(135deg,var(--navy),var(--navy2) 62%,#164177);
+  box-shadow:0 30px 80px rgba(13,27,57,.26);
+  margin-bottom:24px;
+}
+.heroTop{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
+.badge{
+  display:inline-flex;
+  padding:8px 14px;
+  border-radius:999px;
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.13);
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.logo{height:54px;width:auto;border-radius:8px;background:rgba(255,255,255,.96);padding:6px 10px;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.logoText{font-weight:900;letter-spacing:.16em;font-size:22px;color:#fff}
+.hero h1{font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.045em;margin:20px 0 14px;max-width:1050px}
+.hero p{margin:0;max-width:980px;color:rgba(255,255,255,.82);font-size:16px;line-height:1.7}
 
-    .layout{
-      display:grid;
-      grid-template-columns:400px 1fr;
-      gap:24px;
-      align-items:start;
-    }
-    .glass, .section-card, .metric, .result-hero, .chart-container{
-      background:var(--card);
-      border:1px solid var(--line);
-      box-shadow:var(--shadow);
-      backdrop-filter: blur(14px);
-    }
-    .glass, .section-card, .result-hero, .chart-container{ border-radius:30px; }
-    .metric{ border-radius:24px; box-shadow:var(--shadow-soft); }
-    .panel{padding:24px}
-    h2,h3,h4{margin:0 0 8px}
-    .sub{font-size:14px;color:var(--muted);line-height:1.65}
-    .field{margin-bottom:16px}
-    label{
-      display:block;
-      font-size:13px;
-      font-weight:800;
-      text-transform:uppercase;
-      letter-spacing:.05em;
-      color:#243147;
-      margin-bottom:8px;
-    }
-    input,select,button{
-      width:100%;
-      border-radius:18px;
-      padding:14px 15px;
-      font-size:15px;
-      border:1px solid rgba(148,163,184,.28);
-      background:rgba(255,255,255,.92);
-      outline:none;
-    }
-    input:focus,select:focus{
-      border-color:rgba(37,99,235,.45);
-      box-shadow:0 0 0 4px rgba(37,99,235,.10);
-    }
-    button{
-      cursor:pointer;
-      border:none;
-      color:#fff;
-      font-weight:800;
-      background:linear-gradient(135deg,#2563eb 0%, #1d4ed8 100%);
-      box-shadow:0 14px 28px rgba(37,99,235,.26);
-    }
-    button:hover{transform:translateY(-1px)}
-    .small-note{
-      font-size:12px;
-      color:var(--muted);
-      margin-top:12px;
-      line-height:1.6;
-    }
+.layout{display:grid;grid-template-columns:390px 1fr;gap:22px;align-items:start}
+.panel,.section,.chartCard,.result,.metric{
+  background:rgba(255,255,255,.94);
+  border:1px solid var(--line);
+  border-radius:30px;
+  box-shadow:var(--shadow);
+}
+.panel{padding:24px;position:sticky;top:18px}
+h2,h3,h4{margin:0 0 8px}
+.sub{color:var(--muted);font-size:14px;line-height:1.65}
+.field{margin-bottom:15px}
+label{display:block;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#263449;margin-bottom:7px}
+input,select{
+  width:100%;
+  border-radius:17px;
+  padding:13px 14px;
+  font-size:15px;
+  background:#fff;
+  border:1px solid rgba(148,163,184,.32);
+  outline:none;
+}
+input:focus,select:focus{border-color:rgba(37,99,235,.55);box-shadow:0 0 0 4px rgba(37,99,235,.10)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{font-size:12px;color:var(--muted);line-height:1.65;margin-top:10px}
 
-    .result-hero{
-      padding:28px;
-      margin-bottom:18px;
-      position:relative;
-      overflow:hidden;
-      background:linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.86));
-    }
-    .result-hero::after{
-      content:"";
-      position:absolute;
-      right:-80px;
-      top:-80px;
-      width:240px;
-      height:240px;
-      border-radius:999px;
-      background:radial-gradient(circle, rgba(37,99,235,.14), transparent 70%);
-    }
-    .eyebrow{
-      font-size:12px;
-      font-weight:800;
-      color:var(--muted);
-      text-transform:uppercase;
-      letter-spacing:.08em;
-    }
-    .big-save{
-      font-size:clamp(40px, 6vw, 82px);
-      line-height:0.98;
-      font-weight:900;
-      margin:14px 0 10px;
-      background:linear-gradient(135deg,#0f172a 0%, #1d4ed8 100%);
-      -webkit-background-clip:text;
-      color:transparent;
-    }
+.configSummary{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:26px;
+  padding:18px;
+  box-shadow:var(--shadow2);
+  margin-bottom:18px;
+}
+.configGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.configItem{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:14px}
+.configItem .k{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.configItem .v{font-size:22px;font-weight:950;letter-spacing:-.035em;margin-top:6px}
 
-    .metric-grid{
-      display:grid;
-      grid-template-columns:repeat(3,1fr);
-      gap:16px;
-      margin-bottom:18px;
-    }
-    .metric{ padding:20px; }
-    .metric .k{
-      font-size:13px;
-      font-weight:700;
-      color:var(--muted);
-    }
-    .metric .v{
-      font-size:32px;
-      font-weight:900;
-      margin-top:8px;
-      letter-spacing:-0.03em;
-    }
+.topResults{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.result{position:relative;overflow:hidden;padding:24px}
+.result.m{border-top:5px solid var(--amber)}
+.result.o{border-top:5px solid var(--blue)}
+.eyebrow{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.big{font-size:clamp(44px,5vw,76px);line-height:.95;font-weight:950;letter-spacing:-.055em;margin:12px 0 10px}
+.m .big{color:var(--amber)}
+.o .big{color:var(--blue)}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pill{display:inline-flex;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:900;background:#eff6ff;color:#1d4ed8}
+.pill.warn{background:#fff7ed;color:#b45309}
+.pill.good{background:#ecfdf5;color:#059669}
+.metricGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.metric{padding:18px;box-shadow:var(--shadow2);border-radius:22px}
+.metric .k{font-size:12px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.metric .v{font-size:28px;line-height:1.05;font-weight:950;letter-spacing:-.04em;margin-top:8px}
 
-    .chart-container{
-      padding:20px;
-      margin-bottom:20px;
-      background:rgba(255,255,255,0.72);
-    }
-
-    .section-card{
-      padding:24px;
-      margin-bottom:18px;
-      background:#fff;
-    }
-
-    .spec-header{
-      display:flex;
-      justify-content:space-between;
-      align-items:flex-start;
-      gap:20px;
-      flex-wrap:wrap;
-      margin-bottom:18px;
-    }
-    .spec-title{
-      flex:1;
-      min-width:260px;
-    }
-    .spec-eyebrow{
-      font-size:12px;
-      color:var(--muted);
-      font-weight:800;
-      letter-spacing:.08em;
-      text-transform:uppercase;
-      margin-bottom:6px;
-    }
-    .spec-title h3{
-      margin:0;
-      font-size:56px;
-      line-height:.95;
-      letter-spacing:-0.04em;
-      font-weight:900;
-      color:#0f172a;
-    }
-    .spec-title p{
-      margin:18px 0 0;
-      color:var(--muted);
-      font-size:16px;
-      line-height:1.6;
-      max-width:860px;
-    }
-    .price-box{
-      min-width:240px;
-      padding:20px 24px;
-      border-radius:24px;
-      background:#f8fafc;
-      border:1px solid var(--line);
-    }
-    .price-box .label{
-      font-size:12px;
-      color:var(--muted);
-      font-weight:800;
-      letter-spacing:.08em;
-      text-transform:uppercase;
-    }
-    .price-box .value{
-      margin-top:8px;
-      font-size:42px;
-      line-height:1;
-      font-weight:900;
-      letter-spacing:-0.04em;
-      color:#0f172a;
-    }
-
-    .spec-grid{
-      display:grid;
-      grid-template-columns:repeat(4,1fr);
-      gap:16px;
-    }
-    .spec-item{
-      padding:22px 24px;
-      background:#f8fafc;
-      border:1px solid var(--line);
-      border-radius:24px;
-    }
-    .spec-item .label{
-      font-size:12px;
-      color:var(--muted);
-      font-weight:800;
-      letter-spacing:.08em;
-      text-transform:uppercase;
-      margin-bottom:10px;
-    }
-    .spec-item .value{
-      font-size:30px;
-      line-height:1.05;
-      font-weight:900;
-      letter-spacing:-0.03em;
-      color:#0f172a;
-    }
-
-    .logic-grid{
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      gap:16px;
-      margin-top:18px;
-    }
-    .logic-box{
-      padding:20px 22px;
-      background:#f8fafc;
-      border:1px solid var(--line);
-      border-radius:24px;
-    }
-    .logic-box p,
-    .logic-box li{
-      color:var(--muted);
-      line-height:1.65;
-    }
-    .logic-box ul{
-      margin:0;
-      padding-left:18px;
-    }
-    .formula{
-      margin-top:12px;
-      padding:14px 16px;
-      border-radius:16px;
-      border:1px dashed rgba(148,163,184,.45);
-      background:#fff;
-      color:#334155;
-      font-size:13px;
-      line-height:1.7;
-    }
-
-    table{
-      width:100%;
-      border-collapse:separate;
-      border-spacing:0 8px;
-    }
-    th{
-      text-align:left;
-      font-size:12px;
-      color:var(--muted);
-      text-transform:uppercase;
-      letter-spacing:.08em;
-      padding:0 10px 6px;
-    }
-    td{
-      padding:16px;
-      background:var(--bg);
-      border-top:1px solid var(--line);
-      border-bottom:1px solid var(--line);
-    }
-    tbody tr td:first-child{
-      border-radius:15px 0 0 15px;
-      font-weight:800;
-    }
-    tbody tr td:last-child{
-      border-radius:0 15px 15px 0;
-    }
-
-    .pill{
-      display:inline-block;
-      padding:6px 12px;
-      border-radius:999px;
-      font-size:12px;
-      font-weight:800;
-      background:#eef6ff;
-      color:#1d4ed8;
-    }
-    .pill.best{
-      background:var(--green-bg);
-      color:var(--green);
-    }
-
-    @media (max-width:1100px){
-      .layout{grid-template-columns:1fr;}
-      .spec-grid{grid-template-columns:repeat(2,1fr);}
-      .logic-grid{grid-template-columns:1fr;}
-    }
-    @media (max-width:760px){
-      .metric-grid{grid-template-columns:1fr;}
-      .spec-grid{grid-template-columns:1fr;}
-      .spec-title h3{font-size:44px;}
-      .price-box .value{font-size:38px;}
-    }
-  </style>
+.chartCard,.section{padding:22px;margin-bottom:18px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.section.m{border-top:5px solid var(--amber)}
+.section.o{border-top:5px solid var(--blue)}
+.formula{
+  background:#f8fafc;
+  border:1px dashed rgba(148,163,184,.46);
+  border-radius:18px;
+  padding:15px 16px;
+  color:#334155;
+  font-size:13px;
+  line-height:1.7;
+  margin-top:12px;
+}
+ul{margin:10px 0 0;padding-left:18px;color:var(--muted)}
+li{margin-bottom:8px;line-height:1.65}
+.tableWrap{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;padding:0 12px 4px;white-space:nowrap}
+td{background:#f8fafc;padding:14px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px;font-weight:900}
+tbody tr td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
+.muted{color:var(--muted)}
+.diff{font-weight:950}
+@media(max-width:1160px){
+  .layout,.topResults,.split{grid-template-columns:1fr}
+  .panel{position:relative;top:0}
+  .metricGrid,.configGrid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:700px){
+  .grid2,.metricGrid,.configGrid{grid-template-columns:1fr}
+  .hero{padding:28px 22px}
+}
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="hero">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap;">
-        <div class="badge">Dutch Dynamic Pricing · ROI Estimator</div>
-        <img src="data:image/png;base64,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P55df/312U033ZRR7l966aVRnee3ve1tXu+oj2hKl1hiCX/geQziXWyf/gMOGJN6BjYa8ritorP/qmGVqGEF2L/5T8/48AC+w+sjjjiiYQ2oPz0rFFMitstXGosuumjDGtWWywFlSOXIGobGjjvu2DCB39V0mRBoLLTQQi3TCt/PP//8jrDbOloef5j+VuuQaVaa0qIyQv3dcsstW04z9JkA8XDvf//7G3/+859L4/zVr37VMv66aaZs2W1zDesoNY466qjGM88842WEdOkpJSxygCfAyiuvXItelc/ll18+wlTvd9VVV60Vj/hsHVZHLDrrxTK1r8suu6xhnbmGjZg9fuWl0hP/h3lhwrux9tprN0y4j0I8VppGIRvSH3pYPQMJ6iOPPNIz3VRctQpfmPnpe+zCXHynElFpyJfxrDxqFInzhhtuaHzqU59qiCZMOhJ6+A8fGqL4URg1UjQeNMp77rln19Jli/GcDuImPjVYMW3hP34pvzTuwFh5LkEdxtHKN7TYOgXP/2aNgsoJAoBwYZ7U/Sbc7LPP3rDz/EujQ1BLKOCfR/ytw+Oy9AuH8GEiSDbaaKOGaW1K6SlygBfKuzXWWMNpVHktM22KxtNhpwMWoWxqZ7s0cr6TRnhuGqWpHuLBbemll3acanObRhB5uPnmmxuLLLKIx6l8wCRu0kgcfMNXuYvHygP94/7FL36xQXkFQv5F0abfKRzoi33UHBdqGe1qGcvEBOPMASsLHiNqTMAqVtfntDyiKS/i40FtiIoM9TGAKhvaUFnqsYbG1aAyrZK7qjc05QYOaxwwXD247777Zosttpir6dyygy+OZIUGAJp5Qprib/mBPlSINprrIDXto/rpT39aqx5C93PPPZc9+OCDHpl4XseEF6S/XRDvmvE45nn4r7hV9kzY+HTKaaedls0111zZMcccIy9tmSqvZSZ8GgsPQqJIF/jYaln04NYKiK+E4XvXXXf1enPrrbd6faJewi/abIA0EofylbLBQ1jhwk0Az5nOmGeeebzOYx+6y18yX+NAXywme+qpp5yiiZRZKsjWS832228/X4TxWrb8r/BPN910foHG4YcfHjp1/Ft858hW1gswX0hlGi+gMn/zm990PhAnjQA0qTGDV62CGokwLA3Mbbfdlpm60U3FM9a0QivbClsFwtHYmerXG66tttqqVRSF/kk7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" alt="SAMDUO logo" style="height:52px; width:auto; border-radius:8px; background:rgba(255,255,255,0.96); padding:6px 10px; box-shadow:0 8px 22px rgba(0,0,0,.12);" />
-      </div>
-      <h1>Maximize your ROI with Smart Energy Shifting</h1>
-      <p>Understand your real savings potential based on your usage, solar input, product configuration, and Dutch dynamic pricing.</p>
+<div class="wrap">
+  <div class="hero">
+    <div class="heroTop">
+      <div class="badge">Same Input · Dual ROI Logic</div>
+      <div class="logoText">SAMDUO</div>
     </div>
+    <h1>Marketing Logic vs Optimized Logic — Same Product, Same Capacity, Same Inputs</h1>
+    <p>This page compares two calculation methods using the exact same selected product configuration. Any difference shown below comes from the calculation logic, not from a different battery size or system setup.</p>
+  </div>
 
-    <div class="layout">
-      <div class="glass panel">
-        <h2>System Config</h2>
+  <div class="layout">
+    <div class="panel">
+      <h2>Shared Input Configuration</h2>
+      <p class="sub">Both methods use this same input base. Change the configuration once, and both sides update together.</p>
 
+      <div class="field">
+        <label>Product Model</label>
+        <select id="product">
+          <option value="E6000">E6000</option>
+          <option value="E6000H">E6000H</option>
+          <option value="P2800" selected>P2800</option>
+        </select>
+      </div>
+
+      <div class="field" id="batteryCountField">
+        <label>P2800 Configuration</label>
+        <select id="batteryCount">
+          <option value="1" selected>Base unit only · 2.736 kWh</option>
+          <option value="2">Base + 1 BP2800 · 5.472 kWh</option>
+          <option value="3">Base + 2 BP2800 · 8.208 kWh</option>
+          <option value="4">Base + 3 BP2800 · 10.944 kWh</option>
+          <option value="5">Base + 4 BP2800 · 13.680 kWh</option>
+          <option value="6">Base + 5 BP2800 · 16.416 kWh</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Base Unit Price (€)</label>
+        <input id="basePrice" type="number" placeholder="Enter base price" />
+      </div>
+
+      <div class="field" id="batteryPriceField">
+        <label>BP2800 Unit Price (€)</label>
+        <input id="batteryPrice" type="number" placeholder="Enter battery price" />
+      </div>
+
+      <div class="grid2">
         <div class="field">
-          <label>Product Model</label>
-          <select id="product">
-            <option value="E6000">E6000 (6.0 kWh)</option>
-            <option value="E6000H">E6000H (6.0 kWh)</option>
-            <option value="P2800" selected>P2800 (2.7 kWh base)</option>
-          </select>
+          <label>Annual Consumption (kWh)</label>
+          <input id="annualLoad" type="number" value="4000" />
         </div>
-
-        <div class="field" id="stackField">
-          <label>P2800 Total Battery Count</label>
-          <select id="batteryCount">
-            <option value="1" selected>Base unit only (2.7 kWh)</option>
-            <option value="2">Base unit + 1 battery (5.4 kWh)</option>
-            <option value="3">Base unit + 2 batteries (8.1 kWh)</option>
-            <option value="4">Base unit + 3 batteries (10.8 kWh)</option>
-            <option value="5">Base unit + 4 batteries (13.5 kWh)</option>
-            <option value="6">Base unit + 5 batteries (16.2 kWh)</option>
-          </select>
-        </div>
-
-        <div class="field" id="batteryPriceField">
-          <label>External Battery Unit Price (€)</label>
-          <input id="batteryPrice" type="number" value="" placeholder="Enter battery price (€)" />
-        </div>
-
-        <div class="field">
-          <label>Purchase Price (€)</label>
-          <input id="price" type="number" value="" placeholder="Enter price (€)" />
-        </div>
-
         <div class="field">
           <label>Home Base Load (W)</label>
-          <input id="load" type="number" value="300" />
-        </div>
-
-        <div class="field">
-          <label>Daily Avg Solar (Hours)</label>
-          <input id="solar" type="number" step="0.1" value="3.2" />
-        </div>
-
-        <button id="fetchBtn">Update Market Data</button>
-        <p id="status" style="font-size:12px; margin-top:10px; color:var(--muted);"></p>
-        <div class="small-note">
-          For P2800, enter both the base unit price and the external battery unit price manually. ROI and payback use total system cost, not just the base unit price.
+          <input id="baseLoadW" type="number" value="300" />
         </div>
       </div>
 
-      <div>
-        <div class="result-hero">
-          <div style="display:flex; justify-content:space-between; align-items:start; gap:20px; flex-wrap:wrap;">
-            <div>
-              <div class="eyebrow">Estimated Annual Savings</div>
-              <div id="annualSavings" class="big-save">€0</div>
-              <div id="summaryText" style="color:var(--muted); font-weight:500;">Calculating your impact...</div>
-            </div>
-            <div style="text-align:right;">
-              <div class="eyebrow">Annual ROI</div>
-              <div id="roiPerc" style="font-size:32px; font-weight:900; color:var(--blue);">—</div>
-            </div>
+      <div class="grid2">
+        <div class="field">
+          <label>PV Size (kWp)</label>
+          <input id="pvSize" type="number" step="0.1" value="3.6" />
+        </div>
+        <div class="field">
+          <label>PV Yield (kWh/kWp/year)</label>
+          <input id="pvYield" type="number" value="1100" />
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label>Retail Price (€ / kWh)</label>
+          <input id="retailPrice" type="number" step="0.001" value="0.40" />
+        </div>
+        <div class="field">
+          <label>Feed-in Value (€ / kWh)</label>
+          <input id="feedIn" type="number" step="0.001" value="0.025" />
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label>Price Spread (€ / kWh)</label>
+          <input id="spread" type="number" step="0.001" value="0.132" />
+        </div>
+        <div class="field">
+          <label>AI Shift Ratio (%)</label>
+          <input id="shiftRatio" type="number" value="40" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Direct PV Self-use (%)</label>
+        <input id="directSelfUse" type="number" value="25" />
+      </div>
+
+      <div class="note">
+        The selected product, capacity, load, PV size, electricity price, and battery cost are shared by both methods.
+      </div>
+    </div>
+
+    <div>
+      <div class="configSummary">
+        <h3>Shared Configuration Used by Both Methods</h3>
+        <p class="sub">This confirms the baseline is identical before comparing the two algorithms.</p>
+        <div class="configGrid">
+          <div class="configItem"><div class="k">Product</div><div class="v" id="productMetric">—</div></div>
+          <div class="configItem"><div class="k">Capacity</div><div class="v" id="capacityMetric">—</div></div>
+          <div class="configItem"><div class="k">System Cost</div><div class="v" id="costMetric">Input</div></div>
+          <div class="configItem"><div class="k">PV Generation</div><div class="v" id="pvMetric">—</div></div>
+          <div class="configItem"><div class="k">Annual Load</div><div class="v" id="loadMetric">—</div></div>
+        </div>
+      </div>
+
+      <div class="topResults">
+        <div class="result m">
+          <div class="eyebrow">Marketing Logic · Annual Savings</div>
+          <div id="marketingSavings" class="big">€0</div>
+          <div id="marketingSummary" class="muted">—</div>
+          <div class="pills">
+            <span class="pill warn" id="marketingROI">ROI —</span>
+            <span class="pill warn" id="marketingPayback">Payback —</span>
           </div>
         </div>
 
-        <div class="chart-container">
-          <h3 style="margin-top:0; font-size:16px;">Hourly Price & Smart Strategy</h3>
-          <canvas id="priceChart" height="110"></canvas>
-          <div style="display:flex; gap:15px; margin-top:10px; font-size:12px; color:var(--muted); flex-wrap:wrap;">
-            <span><span style="color:#60a5fa">●</span> Market Price</span>
-            <span><span style="color:rgba(37,99,235,0.18)">■</span> Lower-price charging window</span>
+        <div class="result o">
+          <div class="eyebrow">Optimized Logic · Annual Savings</div>
+          <div id="optimizedSavings" class="big">€0</div>
+          <div id="optimizedSummary" class="muted">—</div>
+          <div class="pills">
+            <span class="pill good" id="optimizedROI">ROI —</span>
+            <span class="pill good" id="optimizedPayback">Payback —</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="metricGrid">
+        <div class="metric"><div class="k">Marketing Arbitrage Energy</div><div id="mArbEnergy" class="v">—</div></div>
+        <div class="metric"><div class="k">Optimized Arbitrage Energy</div><div id="oArbEnergy" class="v">—</div></div>
+        <div class="metric"><div class="k">Marketing Stored Energy</div><div id="mStored" class="v">—</div></div>
+        <div class="metric"><div class="k">Optimized Stored Solar</div><div id="oStored" class="v">—</div></div>
+      </div>
+
+      <div class="chartCard">
+        <h3>Result Comparison</h3>
+        <p class="sub">Same input. Different algorithm.</p>
+        <canvas id="compareChart" height="100"></canvas>
+      </div>
+
+      <div class="split">
+        <div class="section m">
+          <h3>Part A · Marketing Logic</h3>
+          <p class="sub">Preserves the current commercial calculation logic.</p>
+          <div class="formula">
+            <strong>For E6000 / E6000H</strong><br>
+            Stored energy = capacity × 0.9 × 365<br>
+            Solar saving = stored energy × (retail price - feed-in value)<br><br>
+            <strong>For P2800</strong><br>
+            Stored energy = min(capacity × 0.99 × 365, PV generation)<br>
+            Solar saving = stored energy × retail price<br><br>
+            <strong>AI arbitrage</strong><br>
+            Grid purchase = max(annual load - PV generation, 0)<br>
+            Arbitrage energy = grid purchase × AI shift ratio<br>
+            Arbitrage saving = arbitrage energy × price spread
           </div>
         </div>
 
-        <div class="metric-grid">
-          <div class="metric">
-            <div class="k">Payback Period</div>
-            <div id="paybackYears" class="v">Input price</div>
-          </div>
-          <div class="metric">
-            <div class="k">Solar Self-Use</div>
-            <div id="solarPart" class="v">—</div>
-          </div>
-          <div class="metric">
-            <div class="k">Smart Arbitrage</div>
-            <div id="arbitragePart" class="v">—</div>
-          </div>
-        </div>
-
-        <div class="section-card">
-          <div class="spec-header">
-            <div class="spec-title">
-              <div class="spec-eyebrow">Selected Product</div>
-              <h3 id="selectedName">P2800</h3>
-              <p id="selectedDesc">Compact storage route focused on faster economic utilization and easier entry-level adoption. P2800 includes 1 battery in the base unit and supports up to 5 additional external batteries.</p>
-            </div>
-            <div class="price-box">
-              <div class="label">Total System Cost</div>
-              <div class="value" id="productPriceBox">Input required</div>
-            </div>
-          </div>
-
-          <div class="spec-grid">
-            <div class="spec-item">
-              <div class="label">Battery Capacity</div>
-              <div class="value" id="specCapacity">2.7 kWh</div>
-            </div>
-            <div class="spec-item">
-              <div class="label">Grid Input Power</div>
-              <div class="value" id="specGridInput">3600 W</div>
-            </div>
-            <div class="spec-item">
-              <div class="label">Grid Output Power</div>
-              <div class="value" id="specGridOutput">800 W</div>
-            </div>
-            <div class="spec-item">
-              <div class="label">Backup Output</div>
-              <div class="value" id="specBackup">1200 VA</div>
-            </div>
-          </div>
-
-          <div class="logic-grid">
-            <div class="logic-box">
-              <h4>Customer-selected model parameters</h4>
-              <ul>
-                <li><strong>Battery capacity</strong>: base energy storage or stacked total storage for P2800.</li>
-                <li><strong>Grid input power</strong>: affects how much solar or low-price energy can be absorbed.</li>
-                <li><strong>Grid output power</strong>: limits how much power can be delivered into normal usage scenarios.</li>
-                <li><strong>Backup output</strong>: indicates emergency/off-grid capability.</li>
-                <li><strong>Purchase price</strong>: base unit price entered by the user.</li>
-                <li><strong>Battery unit price</strong>: applies to each added external battery for P2800.</li>
-              </ul>
-            </div>
-
-            <div class="logic-box">
-              <h4>Basic calculation logic</h4>
-              <ul>
-                <li><strong>Solar self-use savings</strong> = estimated daily solar generation × average electricity price × 330 days</li>
-                <li><strong>Smart arbitrage savings</strong> = usable battery capacity × Dutch hourly price spread × round-trip efficiency × 300 days</li>
-                <li><strong>Total annual savings</strong> = solar self-use savings + smart arbitrage savings</li>
-                <li><strong>Total system cost</strong> = base unit price + external battery price × added battery count</li>
-                <li><strong>Payback period</strong> = total system cost ÷ total annual savings</li>
-                <li><strong>Annual ROI</strong> = total annual savings ÷ total system cost</li>
-              </ul>
-              <div class="formula">
-                <strong>Current model assumptions</strong><br>
-                Solar conversion factor = 0.8<br>
-                Round-trip efficiency = 0.9<br>
-                Solar active days = 330<br>
-                Arbitrage active days = 300<br>
-                Base arbitrage window = 8 hours<br>
-                For P2800, the base unit already includes 1 battery. Total capacity = 2.7 kWh × total battery count, with up to 5 external batteries added to the base unit.<br>Total system cost = base unit price + external battery unit price × added battery count
-              </div>
-            </div>
+        <div class="section o">
+          <h3>Part B · Optimized Logic</h3>
+          <p class="sub">Applies stricter caps to avoid double counting and over-estimation.</p>
+          <div class="formula">
+            PV generation = PV size × PV yield<br>
+            Direct self-use = PV generation × direct self-use ratio<br>
+            PV surplus = PV generation - direct self-use<br>
+            Battery throughput = capacity × 0.9 × 365<br>
+            Stored solar = min(PV surplus, battery throughput, remaining load)<br>
+            Solar saving = stored solar × (retail price - feed-in value)<br>
+            Arbitrage energy = min(grid import × AI shift ratio, battery throughput, load window limit)<br>
+            Arbitrage saving = arbitrage energy × price spread
           </div>
         </div>
+      </div>
 
-        <div class="section-card">
-          <h3 style="margin-top:0">Market Comparison</h3>
-          <p style="margin:0 0 10px; color:var(--muted);">Annual savings can be compared directly. Payback and ROI require a manually entered system price, so only the selected model shows price-based evaluation.</p>
+      <div class="section">
+        <h3>Detailed Calculation Table</h3>
+        <div class="tableWrap">
           <table>
             <thead>
               <tr>
-                <th>Model</th>
-                <th>Annual Save</th>
-                <th>Payback</th>
-                <th>Verdict</th>
+                <th>Item</th>
+                <th>Marketing Logic</th>
+                <th>Optimized Logic</th>
+                <th>Difference / Meaning</th>
               </tr>
             </thead>
-            <tbody id="compareTableBody"></tbody>
+            <tbody id="detailTable"></tbody>
           </table>
         </div>
       </div>
     </div>
   </div>
+</div>
 
-  <script>
-    const PRODUCTS = {
-      E6000: {
-        name:"E6000",
-        baseCapacity:6.0,
-        pvPower:2600,
-        output:800,
-        backup:2600,
-        stackable:false,
-        desc:"AC-coupled balcony storage focused on higher stored energy and stronger backup ambition."
-      },
-      E6000H:{
-        name:"E6000H",
-        baseCapacity:6.0,
-        pvPower:2600,
-        output:800,
-        backup:2600,
-        stackable:false,
-        desc:"AC-coupled balcony storage with similar capacity but different product positioning for installation or backup scenarios."
-      },
-      P2800: {
-        name:"P2800",
-        baseCapacity:2.7,
-        pvPower:3600,
-        output:800,
-        backup:1200,
-        stackable:true,
-        desc:"Compact storage route focused on faster economic utilization and easier entry-level adoption."
-      }
-    };
+<script>
+const PRODUCTS = {
+  E6000: { name:"E6000", capacity:6.0288, stackable:false },
+  E6000H: { name:"E6000H", capacity:6.0288, stackable:false },
+  P2800: { name:"P2800", capacity:2.736, stackable:true }
+};
 
-    let priceCurve = [0.12,0.11,0.10,0.09,0.08,0.10,0.15,0.22,0.25,0.20,0.16,0.14,0.12,0.10,0.12,0.18,0.28,0.35,0.38,0.34,0.28,0.22,0.18,0.14];
-    let priceChart = null;
+let chart;
 
-    function getBatteryCount() {
-      const key = document.getElementById("product").value;
-      if (key !== "P2800") return 1;
-      return parseInt(document.getElementById("batteryCount").value, 10) || 1;
+function v(id) {
+  return parseFloat(document.getElementById(id).value);
+}
+
+function euro(x) {
+  return Number.isFinite(x) ? "€" + Math.round(x).toLocaleString() : "—";
+}
+
+function kwh(x) {
+  return Number.isFinite(x) ? Math.round(x).toLocaleString() + " kWh" : "—";
+}
+
+function pct(x) {
+  return Number.isFinite(x) ? x.toFixed(1) + "%" : "—";
+}
+
+function cfg() {
+  const key = document.getElementById("product").value;
+  const p = PRODUCTS[key];
+  const count = key === "P2800" ? parseInt(document.getElementById("batteryCount").value, 10) : 1;
+  const added = key === "P2800" ? Math.max(0, count - 1) : 0;
+  const capacity = key === "P2800" ? p.capacity * count : p.capacity;
+  const productLabel = key === "P2800" && added > 0 ? "P2800 + " + added + " BP2800" : p.name;
+  return { key, p, count, added, capacity, productLabel };
+}
+
+function totalCost() {
+  const c = cfg();
+  const basePrice = v("basePrice");
+  const batteryPrice = v("batteryPrice");
+  if (!Number.isFinite(basePrice) || basePrice <= 0) return null;
+  if (c.key === "P2800" && c.added > 0) {
+    if (!Number.isFinite(batteryPrice) || batteryPrice < 0) return null;
+    return basePrice + c.added * batteryPrice;
+  }
+  return basePrice;
+}
+
+function marketingCalc() {
+  const c = cfg();
+  const annualLoad = v("annualLoad");
+  const pvGeneration = v("pvSize") * v("pvYield");
+  const retail = v("retailPrice");
+  const feedIn = v("feedIn");
+  const spread = v("spread");
+  const shiftRatio = v("shiftRatio") / 100;
+
+  let storedEnergy;
+  let solarSaving;
+
+  if (c.key === "P2800") {
+    storedEnergy = Math.min(c.capacity * 0.99 * 365, pvGeneration);
+    solarSaving = storedEnergy * retail;
+  } else {
+    storedEnergy = c.capacity * 0.9 * 365;
+    solarSaving = storedEnergy * (retail - feedIn);
+  }
+
+  const gridPurchase = Math.max(annualLoad - pvGeneration, 0);
+  const arbitrageEnergy = gridPurchase * shiftRatio;
+  const arbitrageSaving = arbitrageEnergy * spread;
+  const total = solarSaving + arbitrageSaving;
+  const cost = totalCost();
+
+  return {
+    pvGeneration, storedEnergy, solarSaving, gridPurchase,
+    arbitrageEnergy, arbitrageSaving, total,
+    roi: cost ? total / cost * 100 : null,
+    payback: cost ? cost / total : null
+  };
+}
+
+function optimizedCalc() {
+  const c = cfg();
+  const annualLoad = v("annualLoad");
+  const pvGeneration = v("pvSize") * v("pvYield");
+  const retail = v("retailPrice");
+  const feedIn = v("feedIn");
+  const spread = v("spread");
+  const shiftRatio = v("shiftRatio") / 100;
+  const directSelfUseRatio = v("directSelfUse") / 100;
+  const baseLoadW = v("baseLoadW");
+
+  const directSelfUse = Math.min(pvGeneration * directSelfUseRatio, annualLoad);
+  const pvSurplus = Math.max(pvGeneration - directSelfUse, 0);
+  const remainingLoad = Math.max(annualLoad - directSelfUse, 0);
+  const batteryThroughput = c.capacity * 0.9 * 365;
+
+  const storedSolar = Math.min(pvSurplus, batteryThroughput, remainingLoad);
+  const solarSaving = storedSolar * (retail - feedIn);
+
+  const gridImportAfterPV = Math.max(annualLoad - directSelfUse - storedSolar, 0);
+  const loadWindowLimit = (baseLoadW / 1000) * 8 * 300;
+  const arbitrageEnergy = Math.min(gridImportAfterPV * shiftRatio, batteryThroughput, loadWindowLimit);
+  const arbitrageSaving = arbitrageEnergy * spread;
+
+  const total = solarSaving + arbitrageSaving;
+  const cost = totalCost();
+
+  return {
+    pvGeneration, directSelfUse, pvSurplus, remainingLoad, batteryThroughput,
+    storedSolar, solarSaving, gridImportAfterPV, loadWindowLimit,
+    arbitrageEnergy, arbitrageSaving, total,
+    roi: cost ? total / cost * 100 : null,
+    payback: cost ? cost / total : null
+  };
+}
+
+function updateVisibility() {
+  const c = cfg();
+  document.getElementById("batteryCountField").style.display = c.key === "P2800" ? "block" : "none";
+  document.getElementById("batteryPriceField").style.display = c.key === "P2800" && c.added > 0 ? "block" : "none";
+  if (!(c.key === "P2800" && c.added > 0)) {
+    document.getElementById("batteryPrice").value = "";
+  }
+}
+
+function drawChart(m, o) {
+  const ctx = document.getElementById("compareChart").getContext("2d");
+  if (chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type:"bar",
+    data:{
+      labels:["Solar Saving", "Arbitrage Saving", "Total Annual Saving"],
+      datasets:[
+        { label:"Marketing Logic", data:[m.solarSaving, m.arbitrageSaving, m.total], backgroundColor:"rgba(180,83,9,.65)" },
+        { label:"Optimized Logic", data:[o.solarSaving, o.arbitrageSaving, o.total], backgroundColor:"rgba(37,99,235,.65)" }
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{ position:"bottom" } },
+      scales:{ y:{ ticks:{ callback:function(value){ return "€" + value; } } } }
     }
+  });
+}
 
-    function getEffectiveCapacity(productKey) {
-      const product = PRODUCTS[productKey];
-      if (!product.stackable) return product.baseCapacity;
-      return product.baseCapacity * getBatteryCount();
-    }
+function renderTable(m, o) {
+  const rows = [
+    ["PV generation", kwh(m.pvGeneration), kwh(o.pvGeneration), "Same input: PV size × annual yield."],
+    ["Marketing moved energy / optimized stored solar", kwh(m.storedEnergy), kwh(o.storedSolar), "Same capacity. Difference comes from whether PV surplus and load are capped."],
+    ["Solar saving", euro(m.solarSaving), euro(o.solarSaving), "Marketing P2800 uses retail price; optimized uses retail minus feed-in opportunity cost."],
+    ["Grid purchase / grid import base", kwh(m.gridPurchase), kwh(o.gridImportAfterPV), "Marketing uses annual load minus PV generation. Optimized subtracts direct self-use and stored solar."],
+    ["Arbitrage energy", kwh(m.arbitrageEnergy), kwh(o.arbitrageEnergy), "Same system. Difference comes from Marketing's grid-purchase basis vs optimized caps."],
+    ["Arbitrage saving", euro(m.arbitrageSaving), euro(o.arbitrageSaving), "Both multiply arbitrage energy by the same price spread."],
+    ["Total annual saving", euro(m.total), euro(o.total), "This is the final comparison under the same selected configuration."]
+  ];
 
-    function calculate(productKey, baseUnitPrice, batteryCountForCalc = null, batteryUnitPrice = null) {
-      const p = PRODUCTS[productKey];
-      const solarH = parseFloat(document.getElementById("solar").value) || 0;
-      const loadW = parseFloat(document.getElementById("load").value) || 0;
+  document.getElementById("detailTable").innerHTML = rows.map(function(r) {
+    return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td class='muted'>" + r[3] + "</td></tr>";
+  }).join("");
+}
 
-      const avgPrice = priceCurve.reduce((a,b)=>a+b,0) / 24;
-      const sorted = [...priceCurve].sort((a,b)=>a-b);
-      const lowPrice = sorted[4];
-      const highPrice = sorted[20];
-      const spread = highPrice - lowPrice;
+function render() {
+  updateVisibility();
 
-      const totalBatteryCount = p.stackable
-        ? (batteryCountForCalc || getBatteryCount())
-        : 1;
+  const c = cfg();
+  const cost = totalCost();
+  const m = marketingCalc();
+  const o = optimizedCalc();
 
-      const addedBatteryCount = p.stackable ? Math.max(0, totalBatteryCount - 1) : 0;
+  document.getElementById("productMetric").textContent = c.productLabel;
+  document.getElementById("capacityMetric").textContent = c.capacity.toFixed(3).replace(/\.000$/, "") + " kWh";
+  document.getElementById("costMetric").textContent = cost ? euro(cost) : "Input";
+  document.getElementById("pvMetric").textContent = kwh(m.pvGeneration);
+  document.getElementById("loadMetric").textContent = kwh(v("annualLoad"));
 
-      const cap = p.stackable
-        ? p.baseCapacity * totalBatteryCount
-        : p.baseCapacity;
+  document.getElementById("marketingSavings").textContent = euro(m.total);
+  document.getElementById("optimizedSavings").textContent = euro(o.total);
 
-      const dailySolarGen = (p.pvPower / 1000) * solarH * 0.8;
-      const annualSolarSave = dailySolarGen * avgPrice * 330;
+  document.getElementById("marketingSummary").textContent =
+    c.productLabel + " · same capacity " + c.capacity.toFixed(3) + " kWh · moved energy " + kwh(m.storedEnergy) + " · arbitrage energy " + kwh(m.arbitrageEnergy);
 
-      const baseNightDemand = (loadW / 1000) * 8;
-      let usableCapacity;
-      if (p.stackable) {
-        const demandWindow = (loadW / 1000) * Math.min(16, 8 + (totalBatteryCount - 1) * 1.5);
-        usableCapacity = Math.min(cap, demandWindow);
-      } else {
-        usableCapacity = Math.min(cap, baseNightDemand);
-      }
+  document.getElementById("optimizedSummary").textContent =
+    c.productLabel + " · same capacity " + c.capacity.toFixed(3) + " kWh · stored solar " + kwh(o.storedSolar) + " · arbitrage energy " + kwh(o.arbitrageEnergy);
 
-      const annualArbitrageSave = usableCapacity * spread * 0.9 * 300;
-      const totalSave = annualSolarSave + annualArbitrageSave;
+  document.getElementById("marketingROI").textContent = m.roi ? "ROI " + pct(m.roi) : "ROI —";
+  document.getElementById("optimizedROI").textContent = o.roi ? "ROI " + pct(o.roi) : "ROI —";
+  document.getElementById("marketingPayback").textContent = m.payback ? "Payback " + m.payback.toFixed(1) + "Y" : "Payback —";
+  document.getElementById("optimizedPayback").textContent = o.payback ? "Payback " + o.payback.toFixed(1) + "Y" : "Payback —";
 
-      const effectiveBatteryUnitPrice = (p.stackable && addedBatteryCount > 0 && Number.isFinite(batteryUnitPrice) && batteryUnitPrice >= 0)
-        ? batteryUnitPrice
-        : 0;
+  document.getElementById("mArbEnergy").textContent = kwh(m.arbitrageEnergy);
+  document.getElementById("oArbEnergy").textContent = kwh(o.arbitrageEnergy);
+  document.getElementById("mStored").textContent = kwh(m.storedEnergy);
+  document.getElementById("oStored").textContent = kwh(o.storedSolar);
 
-      const hasBasePrice = Number.isFinite(baseUnitPrice) && baseUnitPrice > 0;
-      const hasBatteryUnitPrice = !p.stackable || addedBatteryCount === 0 || Number.isFinite(effectiveBatteryUnitPrice);
-      const totalSystemCost = (hasBasePrice && hasBatteryUnitPrice)
-        ? (p.stackable ? (baseUnitPrice + addedBatteryCount * effectiveBatteryUnitPrice) : baseUnitPrice)
-        : null;
+  drawChart(m, o);
+  renderTable(m, o);
+}
 
-      const hasPrice = Number.isFinite(totalSystemCost) && totalSystemCost > 0;
-      const payback = hasPrice ? totalSystemCost / totalSave : null;
-      const roi = hasPrice ? (totalSave / totalSystemCost) * 100 : null;
-
-      return {
-        totalSave,
-        payback,
-        roi,
-        solarPart: annualSolarSave,
-        arbPart: annualArbitrageSave,
-        avgPrice,
-        lowPrice,
-        highPrice,
-        spread,
-        usableCapacity,
-        capacity: cap,
-        totalBatteryCount,
-        addedBatteryCount,
-        totalSystemCost,
-        hasPrice
-      };
-    }
-
-    function updateChart() {
-      const canvas = document.getElementById('priceChart');
-      const ctx = canvas.getContext('2d');
-      const sorted = [...priceCurve].sort((a,b)=>a-b);
-      const threshold = sorted[6];
-
-      if (priceChart) priceChart.destroy();
-
-      priceChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: Array.from({length:24}, (_,i)=>`${i}:00`),
-          datasets: [
-            {
-              label: 'Market Price',
-              data: priceCurve,
-              borderColor: '#2563eb',
-              backgroundColor: 'rgba(37,99,235,0.05)',
-              fill: true,
-              tension: 0.35,
-              pointRadius: 0
-            },
-            {
-              label: 'Charge Zone',
-              data: priceCurve.map(v => v <= threshold ? v : null),
-              borderColor: 'transparent',
-              backgroundColor: 'rgba(37,99,235,0.18)',
-              fill: 'origin',
-              showLine: false,
-              pointRadius: 0
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: { display: false },
-            x: { grid: { display: false }, ticks: { font: { size: 10 } } }
-          }
-        }
-      });
-    }
-
-    function updateStackField() {
-      const key = document.getElementById("product").value;
-      const showP = key === "P2800";
-      const count = getBatteryCount();
-      const showBatteryPrice = showP && count > 1;
-
-      document.getElementById("stackField").style.display = showP ? "block" : "none";
-      document.getElementById("batteryPriceField").style.display = showBatteryPrice ? "block" : "none";
-
-      if (!showBatteryPrice) {
-        document.getElementById("batteryPrice").value = "";
-      }
-    }
-
-    function render() {
-      updateStackField();
-
-      const key = document.getElementById("product").value;
-      const product = PRODUCTS[key];
-      const priceValue = parseFloat(document.getElementById("price").value);
-      const batteryUnitPrice = parseFloat(document.getElementById("batteryPrice").value);
-      const batteryCount = getBatteryCount();
-
-      const result = calculate(key, priceValue, batteryCount, batteryUnitPrice);
-
-      document.getElementById("annualSavings").textContent = `€${Math.round(result.totalSave)}`;
-      document.getElementById("roiPerc").textContent = result.hasPrice ? `${result.roi.toFixed(1)}%` : `—`;
-      document.getElementById("paybackYears").textContent = result.hasPrice ? `${result.payback.toFixed(1)} Years` : `Input price`;
-      document.getElementById("solarPart").textContent = `€${Math.round(result.solarPart)}`;
-      document.getElementById("arbitragePart").textContent = `€${Math.round(result.arbPart)}`;
-
-      const productLabel = key === "P2800" && batteryCount > 1
-        ? `${product.name} + ${result.addedBatteryCount} external batteries`
-        : product.name;
-
-      document.getElementById("summaryText").textContent =
-        `${productLabel} uses avg market price €${result.avgPrice.toFixed(2)}/kWh and a spread of €${result.spread.toFixed(2)}/kWh. Estimated usable capacity for value creation: ${result.usableCapacity.toFixed(1)} kWh.`;
-
-      document.getElementById("selectedName").textContent = productLabel;
-      document.getElementById("selectedDesc").textContent = product.desc;
-      document.getElementById("productPriceBox").textContent = result.hasPrice ? `€${Math.round(result.totalSystemCost).toLocaleString()}` : `Input required`;
-
-      document.getElementById("specCapacity").textContent = `${result.capacity.toFixed(1)} kWh`;
-      document.getElementById("specGridInput").textContent = `${product.pvPower} W`;
-      document.getElementById("specGridOutput").textContent = `${product.output} W`;
-      document.getElementById("specBackup").textContent = `${product.backup} VA`;
-
-      const tbody = document.getElementById("compareTableBody");
-      tbody.innerHTML = "";
-
-      Object.keys(PRODUCTS).forEach(k => {
-        const countForCompare = (k === key && k === "P2800") ? batteryCount : 1;
-        const comp = calculate(k, k === key ? priceValue : NaN, countForCompare, k === key ? batteryUnitPrice : NaN);
-        const isCurrent = k === key;
-        const paybackText = (isCurrent && comp.hasPrice) ? `${comp.payback.toFixed(1)} Y` : `Price needed`;
-        const verdictText = (isCurrent && comp.hasPrice) ? (comp.payback < 5 ? 'High ROI' : 'Standard') : '—';
-        const verdictCls = (isCurrent && comp.hasPrice && comp.payback < 5) ? 'best' : '';
-
-        tbody.innerHTML += `
-          <tr style="${isCurrent ? 'background:rgba(37,99,235,0.05)' : ''}">
-            <td>${PRODUCTS[k].name}${(k === "P2800" && isCurrent && batteryCount > 1) ? ` (${batteryCount} total batteries)` : ''}</td>
-            <td>€${Math.round(comp.totalSave)}</td>
-            <td>${paybackText}</td>
-            <td><span class="pill ${verdictCls}">${verdictText}</span></td>
-          </tr>
-        `;
-      });
-
-      updateChart();
-    }
-
-    async function fetchLivePrices() {
-      const btn = document.getElementById("fetchBtn");
-      btn.textContent = "Fetching...";
-      try {
-        const res = await fetch("https://api.energyzero.nl/v1/energyprices");
-        const data = await res.json();
-        if (data.Prices) {
-          priceCurve = data.Prices.slice(0,24).map(p => p.price || p.Price || 0.15);
-          document.getElementById("status").textContent = "✓ Connected to Dutch Grid (EnergyZero API)";
-        } else {
-          document.getElementById("status").textContent = "Using offline market reference data.";
-        }
-      } catch (e) {
-        document.getElementById("status").textContent = "Using offline market reference data.";
-      }
-      btn.textContent = "Update Market Data";
-      render();
-    }
-
-    document.getElementById("fetchBtn").onclick = fetchLivePrices;
-    document.querySelectorAll("input, select").forEach(el => el.oninput = render);
-    window.onload = render;
-  </script>
+document.querySelectorAll("input,select").forEach(function(el) {
+  el.addEventListener("input", render);
+  el.addEventListener("change", render);
+});
+window.onload = render;
+</script>
 </body>
 </html>
