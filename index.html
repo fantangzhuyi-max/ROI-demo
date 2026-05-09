@@ -1,559 +1,748 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SAMDUO ROI Estimator | Same Input Comparison</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAMDUO ROI Calculator · Marketing & Engineering Mode</title>
 <style>
 :root {
-  --navy:#071120;
-  --navy2:#102744;
+  --navy:#06111f;
+  --navy2:#12365d;
   --blue:#2563eb;
-  --amber:#b45309;
+  --purple:#7c3aed;
   --green:#059669;
   --text:#0f172a;
   --muted:#64748b;
-  --line:rgba(148,163,184,.24);
-  --bg:#f4f8fd;
+  --line:#dbe3ee;
   --soft:#f8fafc;
-  --shadow:0 22px 60px rgba(15,23,42,.10);
-  --shadow2:0 12px 30px rgba(15,23,42,.07);
 }
-*{box-sizing:border-box}
-html,body{margin:0;padding:0}
-body{
-  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-  color:var(--text);
+* { box-sizing:border-box; }
+html, body { margin:0; padding:0; height:100%; }
+body {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   background:
-    radial-gradient(circle at top left,rgba(96,165,250,.18),transparent 26%),
-    radial-gradient(circle at top right,rgba(34,211,238,.12),transparent 22%),
-    linear-gradient(180deg,#f8fbff 0%,#eef5fc 100%);
-  line-height:1.45;
+    radial-gradient(circle at 12% 0%, rgba(37,99,235,.16), transparent 28%),
+    radial-gradient(circle at 90% 5%, rgba(124,58,237,.12), transparent 28%),
+    linear-gradient(180deg,#f8fbff,#eef5fc);
+  color:var(--text);
 }
-.wrap{max-width:1360px;margin:0 auto;padding:28px 20px 52px}
-.hero{
-  border-radius:36px;
-  padding:34px 38px;
-  color:#fff;
-  background:linear-gradient(135deg,var(--navy),var(--navy2) 62%,#164177);
-  box-shadow:0 30px 80px rgba(13,27,57,.26);
-  margin-bottom:24px;
+.shell {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 20px 44px;
 }
-.heroTop{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
-.badge{
+.top {
+  background: linear-gradient(135deg,var(--navy),var(--navy2) 65%,#174a82);
+  color:white;
+  border-radius: 34px;
+  padding: 28px 32px;
+  box-shadow: 0 24px 70px rgba(15,23,42,.22);
+  margin-bottom: 18px;
+}
+.topbar {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:20px;
+  flex-wrap:wrap;
+}
+.badge {
   display:inline-flex;
   padding:8px 14px;
   border-radius:999px;
-  background:rgba(255,255,255,.10);
-  border:1px solid rgba(255,255,255,.13);
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.16);
   font-size:12px;
-  font-weight:800;
-  letter-spacing:.06em;
+  font-weight:850;
+  letter-spacing:.07em;
   text-transform:uppercase;
 }
-.logo{height:54px;width:auto;border-radius:8px;background:rgba(255,255,255,.96);padding:6px 10px;box-shadow:0 8px 22px rgba(0,0,0,.16)}
-.logoText{font-weight:900;letter-spacing:.16em;font-size:22px;color:#fff}
-.hero h1{font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.045em;margin:20px 0 14px;max-width:1050px}
-.hero p{margin:0;max-width:980px;color:rgba(255,255,255,.82);font-size:16px;line-height:1.7}
-
-.layout{display:grid;grid-template-columns:390px 1fr;gap:22px;align-items:start}
-.panel,.section,.chartCard,.result,.metric{
-  background:rgba(255,255,255,.94);
-  border:1px solid var(--line);
-  border-radius:30px;
-  box-shadow:var(--shadow);
+.logo {
+  font-size:22px;
+  font-weight:950;
+  letter-spacing:.17em;
 }
-.panel{padding:24px;position:sticky;top:18px}
-h2,h3,h4{margin:0 0 8px}
-.sub{color:var(--muted);font-size:14px;line-height:1.65}
-.field{margin-bottom:15px}
-label{display:block;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#263449;margin-bottom:7px}
-input,select{
-  width:100%;
-  border-radius:17px;
-  padding:13px 14px;
-  font-size:15px;
-  background:#fff;
-  border:1px solid rgba(148,163,184,.32);
-  outline:none;
+h1 {
+  margin:20px 0 10px;
+  font-size: clamp(34px, 4.6vw, 62px);
+  line-height:1.02;
+  letter-spacing:-.055em;
 }
-input:focus,select:focus{border-color:rgba(37,99,235,.55);box-shadow:0 0 0 4px rgba(37,99,235,.10)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.note{font-size:12px;color:var(--muted);line-height:1.65;margin-top:10px}
-
-.configSummary{
-  background:#fff;
-  border:1px solid var(--line);
-  border-radius:26px;
-  padding:18px;
-  box-shadow:var(--shadow2);
-  margin-bottom:18px;
-}
-.configGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.configItem{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:14px}
-.configItem .k{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.06em}
-.configItem .v{font-size:22px;font-weight:950;letter-spacing:-.035em;margin-top:6px}
-
-.topResults{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
-.result{position:relative;overflow:hidden;padding:24px}
-.result.m{border-top:5px solid var(--amber)}
-.result.o{border-top:5px solid var(--blue)}
-.eyebrow{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.big{font-size:clamp(44px,5vw,76px);line-height:.95;font-weight:950;letter-spacing:-.055em;margin:12px 0 10px}
-.m .big{color:var(--amber)}
-.o .big{color:var(--blue)}
-.pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.pill{display:inline-flex;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:900;background:#eff6ff;color:#1d4ed8}
-.pill.warn{background:#fff7ed;color:#b45309}
-.pill.good{background:#ecfdf5;color:#059669}
-.metricGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
-.metric{padding:18px;box-shadow:var(--shadow2);border-radius:22px}
-.metric .k{font-size:12px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.06em}
-.metric .v{font-size:28px;line-height:1.05;font-weight:950;letter-spacing:-.04em;margin-top:8px}
-
-.chartCard,.section{padding:22px;margin-bottom:18px}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
-.section.m{border-top:5px solid var(--amber)}
-.section.o{border-top:5px solid var(--blue)}
-.formula{
-  background:#f8fafc;
-  border:1px dashed rgba(148,163,184,.46);
-  border-radius:18px;
-  padding:15px 16px;
-  color:#334155;
-  font-size:13px;
+.top p {
+  margin:0;
+  max-width:1050px;
+  color:rgba(255,255,255,.82);
   line-height:1.7;
-  margin-top:12px;
 }
-ul{margin:10px 0 0;padding-left:18px;color:var(--muted)}
-li{margin-bottom:8px;line-height:1.65}
-.tableWrap{overflow-x:auto}
-table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:14px}
-th{text-align:left;font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;padding:0 12px 4px;white-space:nowrap}
-td{background:#f8fafc;padding:14px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top}
-tbody tr td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px;font-weight:900}
-tbody tr td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
-.muted{color:var(--muted)}
-.diff{font-weight:950}
-@media(max-width:1160px){
-  .layout,.topResults,.split{grid-template-columns:1fr}
-  .panel{position:relative;top:0}
-  .metricGrid,.configGrid{grid-template-columns:repeat(2,1fr)}
+.tabs {
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin: 18px 0;
+  background: rgba(255,255,255,.82);
+  border:1px solid var(--line);
+  border-radius: 24px;
+  padding: 10px;
+  box-shadow: 0 14px 38px rgba(15,23,42,.07);
+  position: sticky;
+  top: 10px;
+  z-index: 10;
+  backdrop-filter: blur(14px);
 }
-@media(max-width:700px){
-  .grid2,.metricGrid,.configGrid{grid-template-columns:1fr}
-  .hero{padding:28px 22px}
+.tab {
+  border:0;
+  cursor:pointer;
+  border-radius: 18px;
+  padding: 14px 18px;
+  font-weight: 900;
+  font-size: 14px;
+  color:#334155;
+  background: transparent;
+  transition: all .18s ease;
+}
+.tab span {
+  display:block;
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+  margin-top:3px;
+}
+.tab.active {
+  color:white;
+  box-shadow: 0 12px 28px rgba(37,99,235,.22);
+}
+.tab.marketing.active {
+  background: linear-gradient(135deg,#2563eb,#0ea5e9);
+}
+.tab.engineering.active {
+  background: linear-gradient(135deg,#7c3aed,#2563eb);
+}
+.tab.active span { color:rgba(255,255,255,.78); }
+.modeFrame {
+  width:100%;
+  height: 1800px;
+  border:0;
+  border-radius: 30px;
+  background:white;
+  box-shadow: 0 18px 50px rgba(15,23,42,.08);
+  display:none;
+}
+.modeFrame.active {
+  display:block;
+}
+
+@media(max-width:720px) {
+  .shell { padding:18px 12px 32px; }
+  .top { padding:24px 20px; }
+  .tab { flex: 1 1 100%; text-align:left; }
+  .modeFrame { height: 2100px; }
 }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="hero">
-    <div class="heroTop">
-      <div class="badge">Same Input · Dual ROI Logic</div>
-      <div class="logoText">SAMDUO</div>
-    </div>
-    <h1>Marketing Logic vs Optimized Logic — Same Product, Same Capacity, Same Inputs</h1>
-    <p>This page compares two calculation methods using the exact same selected product configuration. Any difference shown below comes from the calculation logic, not from a different battery size or system setup.</p>
+<div class="shell">
+  
+
+  <div class="tabs">
+    <button class="tab marketing active" onclick="switchMode('marketing')">
+      Marketing Mode
+      <span>Customer-facing savings & sustainability story</span>
+    </button>
+    <button class="tab engineering" onclick="switchMode('engineering')">
+      Engineering Mode
+      <span>Constrained energy-flow calculation</span>
+    </button>
   </div>
 
-  <div class="layout">
-    <div class="panel">
-      <h2>Shared Input Configuration</h2>
-      <p class="sub">Both methods use this same input base. Change the configuration once, and both sides update together.</p>
+  
 
-      <div class="field">
-        <label>Product Model</label>
-        <select id="product">
-          <option value="E6000">E6000</option>
-          <option value="E6000H">E6000H</option>
-          <option value="P2800" selected>P2800</option>
-        </select>
-      </div>
+  <iframe id="marketingFrame" class="modeFrame active" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;SAMDUO Customer Savings Estimator&lt;/title&gt;
+&lt;script src=&quot;https://cdn.jsdelivr.net/npm/chart.js&quot;&gt;&lt;/script&gt;
+&lt;style&gt;
+:root{
+  --navy:#06111f;--navy2:#12365d;--blue:#2563eb;--green:#059669;--amber:#b45309;
+  --text:#0f172a;--muted:#64748b;--line:#dbe3ee;--soft:#f8fafc;
+  --shadow:0 22px 70px rgba(15,23,42,.10);--shadow2:0 12px 34px rgba(15,23,42,.07)
+}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,Arial,sans-serif;background:radial-gradient(circle at 12% 0%,rgba(37,99,235,.16),transparent 28%),radial-gradient(circle at 90% 5%,rgba(5,150,105,.12),transparent 28%),linear-gradient(180deg,#f8fbff,#eef5fc);color:var(--text)}
+.wrap{max-width:1400px;margin:auto;padding:28px 20px 56px}
+.hero{border-radius:38px;padding:38px 42px;color:white;background:linear-gradient(135deg,var(--navy),var(--navy2) 62%,#174a82);box-shadow:0 30px 88px rgba(15,23,42,.24);margin-bottom:24px;overflow:hidden;position:relative}
+.hero:after{content:&quot;&quot;;position:absolute;right:-150px;top:-150px;width:420px;height:420px;border-radius:999px;background:radial-gradient(circle,rgba(96,165,250,.32),transparent 68%)}
+.heroTop{display:flex;justify-content:space-between;gap:20px;position:relative;z-index:1}.badge{font-size:12px;font-weight:850;letter-spacing:.07em;text-transform:uppercase;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:8px 14px}.logo{font-weight:950;letter-spacing:.17em;font-size:22px}
+h1{font-size:clamp(38px,5vw,68px);line-height:1.02;letter-spacing:-.055em;margin:24px 0 14px;max-width:1050px;position:relative;z-index:1}.hero p{max-width:1040px;color:rgba(255,255,255,.82);line-height:1.72;margin:0;font-size:16px;position:relative;z-index:1}
+.layout{display:grid;grid-template-columns:410px 1fr;gap:22px;align-items:start}.panel,.card,.result,.metric,.section{background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:30px;box-shadow:var(--shadow)}
+.panel{padding:24px;position:sticky;top:18px}h2,h3{margin:0 0 8px}.sub{color:var(--muted);font-size:14px;line-height:1.62}.field{margin-bottom:15px}label{display:block;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#263449;margin-bottom:7px}.req{color:#dc2626}
+select,input{width:100%;border:1px solid #cfd8e3;border-radius:16px;padding:13px 14px;font-size:15px;background:white;outline:none}select:focus,input:focus{border-color:rgba(37,99,235,.55);box-shadow:0 0 0 4px rgba(37,99,235,.10)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.groupTitle{font-size:12px;font-weight:950;color:#0f172a;text-transform:uppercase;letter-spacing:.08em;margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+details{border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:#fbfdff;margin-top:10px}summary{font-weight:900;color:#263449;cursor:pointer;font-size:13px}
+.card{padding:18px;margin-bottom:18px}.configGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.configItem{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:14px}.configItem .k{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.06em}.configItem .v{font-size:21px;font-weight:950;margin-top:6px;letter-spacing:-.03em}
+.result{padding:30px;margin-bottom:18px;border-top:5px solid var(--blue);position:relative;overflow:hidden}.eyebrow{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.big{font-size:clamp(56px,7vw,96px);line-height:.9;font-weight:950;letter-spacing:-.065em;margin:14px 0 10px;color:var(--blue)}.resultText{max-width:820px;color:#475569;font-size:15px;line-height:1.72}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.pill{display:inline-flex;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:900;background:#eff6ff;color:#1d4ed8}.pill.green{background:#ecfdf5;color:var(--green)}
+.metricGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.metric{padding:18px;box-shadow:var(--shadow2)}.metric .k{font-size:12px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.06em}.metric .v{font-size:30px;font-weight:950;margin-top:8px;letter-spacing:-.04em}.blue .v{color:var(--blue)}.green .v{color:var(--green)}.amber .v{color:var(--amber)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}.section{padding:22px;margin-bottom:18px}.section.blue{border-top:5px solid var(--blue)}.section.green{border-top:5px solid var(--green)}.talk{font-size:15px;line-height:1.84;color:#334155}.talk strong{color:#0f172a}.talk .lead{font-size:18px;font-weight:900;color:#0f172a;line-height:1.45;margin-bottom:10px}
+.tableWrap{overflow:auto}table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:14px}th{text-align:left;font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;padding:0 12px}td{background:var(--soft);padding:14px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top}td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px;font-weight:900}td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
+.disclaimer{font-size:12px;color:#64748b;line-height:1.7;background:white;border:1px solid var(--line);border-radius:22px;padding:16px}.hidden{display:none!important}
+@media(max-width:1150px){.layout,.split{grid-template-columns:1fr}.panel{position:relative;top:0}.metricGrid,.configGrid{grid-template-columns:repeat(2,1fr)}}@media(max-width:720px){.grid2,.metricGrid,.configGrid{grid-template-columns:1fr}.hero{padding:28px 22px}}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;wrap&quot;&gt;
+  &lt;div class=&quot;hero&quot;&gt;
+    &lt;div class=&quot;heroTop&quot;&gt;&lt;span class=&quot;badge&quot;&gt;Customer Savings Estimator&lt;/span&gt;&lt;span class=&quot;logo&quot;&gt;SAMDUO&lt;/span&gt;&lt;/div&gt;
+    &lt;h1&gt;Estimate yearly savings and sustainability impact.&lt;/h1&gt;
+    &lt;p&gt;The calculator adapts automatically by product. P2800 Pro uses solar self-use plus AI time-of-use optimization. E6000/E6000H uses feed-in avoidance and higher solar self-consumption.&lt;/p&gt;
+  &lt;/div&gt;
 
-      <div class="field" id="batteryCountField">
-        <label>P2800 Configuration</label>
-        <select id="batteryCount">
-          <option value="1" selected>Base unit only · 2.736 kWh</option>
-          <option value="2">Base + 1 BP2800 · 5.472 kWh</option>
-          <option value="3">Base + 2 BP2800 · 8.208 kWh</option>
-          <option value="4">Base + 3 BP2800 · 10.944 kWh</option>
-          <option value="5">Base + 4 BP2800 · 13.680 kWh</option>
-          <option value="6">Base + 5 BP2800 · 16.416 kWh</option>
-        </select>
-      </div>
+  &lt;div class=&quot;layout&quot;&gt;
+    &lt;div class=&quot;panel&quot;&gt;
+      &lt;h2&gt;Configure estimate&lt;/h2&gt;
+      &lt;p class=&quot;sub&quot;&gt;Only relevant inputs are shown for the selected product.&lt;/p&gt;
 
-      <div class="field">
-        <label>Base Unit Price (€)</label>
-        <input id="basePrice" type="number" placeholder="Enter base price" />
-      </div>
+      &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Product Model &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;select id=&quot;product&quot;&gt;
+        &lt;option value=&quot;P2800Pro&quot; selected&gt;P2800 Pro&lt;/option&gt;
+        &lt;option value=&quot;E6000&quot;&gt;E6000&lt;/option&gt;
+        &lt;option value=&quot;E6000H&quot;&gt;E6000H&lt;/option&gt;
+      &lt;/select&gt;&lt;/div&gt;
 
-      <div class="field" id="batteryPriceField">
-        <label>BP2800 Unit Price (€)</label>
-        <input id="batteryPrice" type="number" placeholder="Enter battery price" />
-      </div>
+      &lt;div id=&quot;pConfig&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;P2800 Pro Battery Configuration &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;select id=&quot;batteryCount&quot;&gt;
+          &lt;option value=&quot;1&quot;&gt;Base unit only · 2.736 kWh&lt;/option&gt;
+          &lt;option value=&quot;2&quot;&gt;Base + 1 BP2800 · 5.472 kWh&lt;/option&gt;
+          &lt;option value=&quot;3&quot; selected&gt;Base + 2 BP2800 · 8.208 kWh&lt;/option&gt;
+          &lt;option value=&quot;4&quot;&gt;Base + 3 BP2800 · 10.944 kWh&lt;/option&gt;
+          &lt;option value=&quot;5&quot;&gt;Base + 4 BP2800 · 13.680 kWh&lt;/option&gt;
+          &lt;option value=&quot;6&quot;&gt;Base + 5 BP2800 · 16.416 kWh&lt;/option&gt;
+        &lt;/select&gt;&lt;/div&gt;
+      &lt;/div&gt;
 
-      <div class="grid2">
-        <div class="field">
-          <label>Annual Consumption (kWh)</label>
-          <input id="annualLoad" type="number" value="4000" />
-        </div>
-        <div class="field">
-          <label>Home Base Load (W)</label>
-          <input id="baseLoadW" type="number" value="300" />
-        </div>
-      </div>
+      &lt;div class=&quot;groupTitle&quot;&gt;Price&lt;/div&gt;
+      &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Base Unit Price (€) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;basePrice&quot; type=&quot;number&quot; placeholder=&quot;Enter base unit price&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;field&quot; id=&quot;batteryPriceField&quot;&gt;&lt;label&gt;BP2800 Unit Price (€) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;batteryPrice&quot; type=&quot;number&quot; placeholder=&quot;Enter battery unit price&quot;&gt;&lt;/div&gt;
 
-      <div class="grid2">
-        <div class="field">
-          <label>PV Size (kWp)</label>
-          <input id="pvSize" type="number" step="0.1" value="3.6" />
-        </div>
-        <div class="field">
-          <label>PV Yield (kWh/kWp/year)</label>
-          <input id="pvYield" type="number" value="1100" />
-        </div>
-      </div>
+      &lt;div class=&quot;groupTitle&quot;&gt;Energy inputs&lt;/div&gt;
+      &lt;div class=&quot;field&quot; id=&quot;annualLoadField&quot;&gt;&lt;label&gt;Annual Household Consumption (kWh) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;annualLoad&quot; type=&quot;number&quot; value=&quot;4000&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;field&quot;&gt;&lt;label&gt;PV Generation Method &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;select id=&quot;pvMethod&quot;&gt;
+        &lt;option value=&quot;yield&quot; selected&gt;By annual PV yield&lt;/option&gt;
+        &lt;option value=&quot;hours&quot;&gt;By daily effective solar hours&lt;/option&gt;
+      &lt;/select&gt;&lt;/div&gt;
+      &lt;div class=&quot;grid2&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;PV Size (kW) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;pvSize&quot; type=&quot;number&quot; step=&quot;0.1&quot; value=&quot;3.6&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot; id=&quot;annualYieldField&quot;&gt;&lt;label&gt;Annual PV Yield (kWh/kW/year) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;annualYield&quot; type=&quot;number&quot; step=&quot;1&quot; value=&quot;1100&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot; id=&quot;solarHoursField&quot; style=&quot;display:none&quot;&gt;&lt;label&gt;Effective Solar Hours / Day &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;solarHours&quot; type=&quot;number&quot; step=&quot;0.1&quot; value=&quot;3.0&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
 
-      <div class="grid2">
-        <div class="field">
-          <label>Retail Price (€ / kWh)</label>
-          <input id="retailPrice" type="number" step="0.001" value="0.40" />
-        </div>
-        <div class="field">
-          <label>Feed-in Value (€ / kWh)</label>
-          <input id="feedIn" type="number" step="0.001" value="0.025" />
-        </div>
-      </div>
+      &lt;div class=&quot;groupTitle&quot;&gt;Electricity assumptions&lt;/div&gt;
+      &lt;div class=&quot;grid2&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Retail Electricity Price (€ / kWh) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;retailPrice&quot; type=&quot;number&quot; step=&quot;0.001&quot; value=&quot;0.40&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Feed-in Value (€ / kWh) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;feedIn&quot; type=&quot;number&quot; step=&quot;0.001&quot; value=&quot;0.025&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div id=&quot;pTouFields&quot; class=&quot;grid2&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;TOU Price Spread (€ / kWh) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;spread&quot; type=&quot;number&quot; step=&quot;0.001&quot; value=&quot;0.132&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;AI Shift Ratio (%) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;shiftRatio&quot; type=&quot;number&quot; value=&quot;40&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;field&quot; id=&quot;eSelfUseField&quot;&gt;&lt;label&gt;Direct Self-use Rate (%) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;directSelfUse&quot; type=&quot;number&quot; value=&quot;25&quot;&gt;&lt;/div&gt;
 
-      <div class="grid2">
-        <div class="field">
-          <label>Price Spread (€ / kWh)</label>
-          <input id="spread" type="number" step="0.001" value="0.132" />
-        </div>
-        <div class="field">
-          <label>AI Shift Ratio (%)</label>
-          <input id="shiftRatio" type="number" value="40" />
-        </div>
-      </div>
+      &lt;details&gt;
+        &lt;summary&gt;Environmental assumptions&lt;/summary&gt;
+        &lt;div class=&quot;grid2&quot; style=&quot;margin-top:14px&quot;&gt;
+          &lt;div class=&quot;field&quot;&gt;&lt;label&gt;CO₂ Factor (kg/kWh)&lt;/label&gt;&lt;input id=&quot;co2Factor&quot; type=&quot;number&quot; step=&quot;0.001&quot; value=&quot;0.425&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Tree Absorption (kg/year)&lt;/label&gt;&lt;input id=&quot;treeFactor&quot; type=&quot;number&quot; step=&quot;0.1&quot; value=&quot;18&quot;&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/details&gt;
 
-      <div class="field">
-        <label>Direct PV Self-use (%)</label>
-        <input id="directSelfUse" type="number" value="25" />
-      </div>
+      &lt;div class=&quot;note&quot; id=&quot;logicNote&quot;&gt;—&lt;/div&gt;
+    &lt;/div&gt;
 
-      <div class="note">
-        The selected product, capacity, load, PV size, electricity price, and battery cost are shared by both methods.
-      </div>
-    </div>
+    &lt;div&gt;
+      &lt;div class=&quot;card&quot;&gt;&lt;h3&gt;Your selected scenario&lt;/h3&gt;&lt;p class=&quot;sub&quot; id=&quot;scenarioDescription&quot;&gt;—&lt;/p&gt;&lt;div class=&quot;configGrid&quot;&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot;&gt;Product&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;productMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot;&gt;Battery Capacity&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;capacityMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot;&gt;Solar Generation&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;pvMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot; id=&quot;loadLabel&quot;&gt;Annual Use&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;loadMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot;&gt;System Cost&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;costMetric&quot;&gt;Input&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;&lt;/div&gt;
 
-    <div>
-      <div class="configSummary">
-        <h3>Shared Configuration Used by Both Methods</h3>
-        <p class="sub">This confirms the baseline is identical before comparing the two algorithms.</p>
-        <div class="configGrid">
-          <div class="configItem"><div class="k">Product</div><div class="v" id="productMetric">—</div></div>
-          <div class="configItem"><div class="k">Capacity</div><div class="v" id="capacityMetric">—</div></div>
-          <div class="configItem"><div class="k">System Cost</div><div class="v" id="costMetric">Input</div></div>
-          <div class="configItem"><div class="k">PV Generation</div><div class="v" id="pvMetric">—</div></div>
-          <div class="configItem"><div class="k">Annual Load</div><div class="v" id="loadMetric">—</div></div>
-        </div>
-      </div>
+      &lt;div class=&quot;result&quot;&gt;&lt;div class=&quot;eyebrow&quot;&gt;Estimated yearly savings&lt;/div&gt;&lt;div id=&quot;annualSavings&quot; class=&quot;big&quot;&gt;€0&lt;/div&gt;&lt;div id=&quot;savingStory&quot; class=&quot;resultText&quot;&gt;—&lt;/div&gt;&lt;div class=&quot;pills&quot;&gt;
+        &lt;span class=&quot;pill&quot; id=&quot;roiPill&quot;&gt;ROI —&lt;/span&gt;&lt;span class=&quot;pill&quot; id=&quot;paybackPill&quot;&gt;Payback —&lt;/span&gt;&lt;span class=&quot;pill green&quot; id=&quot;logicPill&quot;&gt;—&lt;/span&gt;
+      &lt;/div&gt;&lt;/div&gt;
 
-      <div class="topResults">
-        <div class="result m">
-          <div class="eyebrow">Marketing Logic · Annual Savings</div>
-          <div id="marketingSavings" class="big">€0</div>
-          <div id="marketingSummary" class="muted">—</div>
-          <div class="pills">
-            <span class="pill warn" id="marketingROI">ROI —</span>
-            <span class="pill warn" id="marketingPayback">Payback —</span>
-          </div>
-        </div>
+      &lt;div class=&quot;metricGrid&quot;&gt;
+        &lt;div class=&quot;metric blue&quot;&gt;&lt;div class=&quot;k&quot;&gt;Energy Savings&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;solarValueMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;metric amber&quot;&gt;&lt;div class=&quot;k&quot;&gt;AI Optimization&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;arbitrageMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;metric green&quot;&gt;&lt;div class=&quot;k&quot;&gt;CO₂ Reduced&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;co2Metric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;metric green&quot;&gt;&lt;div class=&quot;k&quot;&gt;Tree Equivalent&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;treeMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
 
-        <div class="result o">
-          <div class="eyebrow">Optimized Logic · Annual Savings</div>
-          <div id="optimizedSavings" class="big">€0</div>
-          <div id="optimizedSummary" class="muted">—</div>
-          <div class="pills">
-            <span class="pill good" id="optimizedROI">ROI —</span>
-            <span class="pill good" id="optimizedPayback">Payback —</span>
-          </div>
-        </div>
-      </div>
+      &lt;div class=&quot;card&quot;&gt;&lt;h3&gt;Where the savings come from&lt;/h3&gt;&lt;p class=&quot;sub&quot;&gt;A simple customer-facing breakdown of the selected scenario.&lt;/p&gt;&lt;canvas id=&quot;savingsChart&quot; height=&quot;100&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;
 
-      <div class="metricGrid">
-        <div class="metric"><div class="k">Marketing Arbitrage Energy</div><div id="mArbEnergy" class="v">—</div></div>
-        <div class="metric"><div class="k">Optimized Arbitrage Energy</div><div id="oArbEnergy" class="v">—</div></div>
-        <div class="metric"><div class="k">Marketing Stored Energy</div><div id="mStored" class="v">—</div></div>
-        <div class="metric"><div class="k">Optimized Stored Solar</div><div id="oStored" class="v">—</div></div>
-      </div>
+      &lt;div class=&quot;split&quot;&gt;
+        &lt;div class=&quot;section blue&quot;&gt;&lt;h3&gt;How to explain this to a customer&lt;/h3&gt;&lt;div class=&quot;talk&quot; id=&quot;talkTrack&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;section green&quot;&gt;&lt;h3&gt;Environmental value&lt;/h3&gt;&lt;div class=&quot;talk&quot; id=&quot;ecoTrack&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
 
-      <div class="chartCard">
-        <h3>Result Comparison</h3>
-        <p class="sub">Same input. Different algorithm.</p>
-        <canvas id="compareChart" height="100"></canvas>
-      </div>
+      &lt;details class=&quot;section&quot;&gt;&lt;summary&gt;Show detailed calculation&lt;/summary&gt;&lt;div class=&quot;tableWrap&quot; style=&quot;margin-top:16px&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Item&lt;/th&gt;&lt;th&gt;Formula&lt;/th&gt;&lt;th&gt;Result&lt;/th&gt;&lt;th&gt;Meaning&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody id=&quot;detailTable&quot;&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;/details&gt;
+      &lt;div class=&quot;disclaimer&quot; id=&quot;disclaimerBox&quot;&gt;—&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
 
-      <div class="split">
-        <div class="section m">
-          <h3>Part A · Marketing Logic</h3>
-          <p class="sub">Preserves the current commercial calculation logic.</p>
-          <div class="formula">
-            <strong>For E6000 / E6000H</strong><br>
-            Stored energy = capacity × 0.9 × 365<br>
-            Solar saving = stored energy × (retail price - feed-in value)<br><br>
-            <strong>For P2800</strong><br>
-            Stored energy = min(capacity × 0.99 × 365, PV generation)<br>
-            Solar saving = stored energy × retail price<br><br>
-            <strong>AI arbitrage</strong><br>
-            Grid purchase = max(annual load - PV generation, 0)<br>
-            Arbitrage energy = grid purchase × AI shift ratio<br>
-            Arbitrage saving = arbitrage energy × price spread
-          </div>
-        </div>
+&lt;script&gt;
+let chart;
+function V(id){return Number(document.getElementById(id).value)||0}
+function euro(x){return &quot;€&quot;+Number(x).toFixed(2)}
+function euroRound(x){return &quot;€&quot;+Math.round(x).toLocaleString()}
+function kwh(x){return Math.round(x).toLocaleString()+&quot; kWh&quot;}
+function kg(x){return Math.round(x).toLocaleString()+&quot; kg&quot;}
+function treeText(x){return Math.round(x).toLocaleString()+&quot; trees&quot;}
 
-        <div class="section o">
-          <h3>Part B · Optimized Logic</h3>
-          <p class="sub">Applies stricter caps to avoid double counting and over-estimation.</p>
-          <div class="formula">
-            PV generation = PV size × PV yield<br>
-            Direct self-use = PV generation × direct self-use ratio<br>
-            PV surplus = PV generation - direct self-use<br>
-            Battery throughput = capacity × 0.9 × 365<br>
-            Stored solar = min(PV surplus, battery throughput, remaining load)<br>
-            Solar saving = stored solar × (retail price - feed-in value)<br>
-            Arbitrage energy = min(grid import × AI shift ratio, battery throughput, load window limit)<br>
-            Arbitrage saving = arbitrage energy × price spread
-          </div>
-        </div>
-      </div>
+function productInfo(){
+  const p=product.value;
+  if(p===&quot;P2800Pro&quot;){
+    const count=Number(batteryCount.value);
+    return{type:&quot;P&quot;,name:&quot;P2800 Pro&quot;+(count&gt;1?&quot; + &quot;+(count-1)+&quot; BP2800&quot;:&quot;&quot;),capacity:2.736*count,count:count}
+  }
+  return{type:&quot;E&quot;,name:p,capacity:6.0288,count:1}
+}
+function totalCost(info){
+  const base=V(&quot;basePrice&quot;),bp=V(&quot;batteryPrice&quot;);
+  if(!base)return null;
+  if(info.type===&quot;P&quot;&amp;&amp;info.count&gt;1){if(!bp)return null;return base+(info.count-1)*bp}
+  return base
+}
+function pvGeneration(){return pvMethod.value===&quot;yield&quot;?V(&quot;pvSize&quot;)*V(&quot;annualYield&quot;):V(&quot;pvSize&quot;)*V(&quot;solarHours&quot;)*365}
+function calc(){
+  const info=productInfo(),load=V(&quot;annualLoad&quot;),pv=pvGeneration(),retail=V(&quot;retailPrice&quot;),feed=V(&quot;feedIn&quot;),directRate=V(&quot;directSelfUse&quot;)/100,spread=V(&quot;spread&quot;),shift=V(&quot;shiftRatio&quot;)/100,co2=V(&quot;co2Factor&quot;),tree=V(&quot;treeFactor&quot;);
+  let stored,solarSave,arbEnergy=0,arbSave=0,totalSub,totalCo2,extraCo2=0,logic,grid=0,direct=0;
+  if(info.type===&quot;P&quot;){
+    stored=Math.min(info.capacity*0.99*365,pv);
+    solarSave=stored*retail;
+    grid=Math.max(load-pv,0);
+    arbEnergy=grid*shift;
+    arbSave=arbEnergy*spread;
+    totalSub=stored;
+    totalCo2=stored*co2;
+    logic=&quot;Solar self-use + AI optimization&quot;
+  }else{
+    stored=info.capacity*0.9*365;
+    solarSave=stored*(retail-feed);
+    direct=pv*directRate;
+    totalSub=direct+stored;
+    totalCo2=totalSub*co2;
+    extraCo2=stored*co2;
+    logic=&quot;Feed-in avoidance / higher self-consumption&quot;
+  }
+  return{info,load,pv,retail,feed,directRate,spread,shift,co2,tree,stored,solarSave,arbEnergy,arbSave,total:solarSave+arbSave,totalSub,totalCo2,extraCo2,logic,grid,direct}
+}
+function updateDefaults(){
+  if(product.value===&quot;P2800Pro&quot;){
+    annualLoad.value=4000; pvSize.value=3.6; pvMethod.value=&quot;yield&quot;; annualYield.value=1100; solarHours.value=3.0;
+    retailPrice.value=0.40; feedIn.value=0.025; spread.value=0.132; shiftRatio.value=40; co2Factor.value=0.425;
+  }else{
+    annualLoad.value=3285; pvSize.value=2; pvMethod.value=&quot;hours&quot;; annualYield.value=1642.5; solarHours.value=4.5;
+    retailPrice.value=0.30; feedIn.value=0.025; spread.value=0.132; shiftRatio.value=40; directSelfUse.value=25; co2Factor.value=0.45;
+  }
+}
+function visibility(){
+  const info=productInfo();
+  pConfig.classList.toggle(&quot;hidden&quot;,info.type!==&quot;P&quot;);
+  batteryPriceField.classList.toggle(&quot;hidden&quot;,!(info.type===&quot;P&quot;&amp;&amp;info.count&gt;1));
+  annualLoadField.classList.toggle(&quot;hidden&quot;,info.type!==&quot;P&quot;);
+  pTouFields.classList.toggle(&quot;hidden&quot;,info.type!==&quot;P&quot;);
+  eSelfUseField.classList.toggle(&quot;hidden&quot;,info.type!==&quot;E&quot;);
+  annualYieldField.style.display=pvMethod.value===&quot;yield&quot;?&quot;block&quot;:&quot;none&quot;;
+  solarHoursField.style.display=pvMethod.value===&quot;hours&quot;?&quot;block&quot;:&quot;none&quot;;
+}
+function renderChart(r){
+  const ctx=savingsChart.getContext(&quot;2d&quot;);
+  if(chart)chart.destroy();
+  const labels=r.info.type===&quot;P&quot;?[&quot;Stored solar self-use&quot;,&quot;AI time-of-use optimization&quot;,&quot;Total savings&quot;]:[&quot;Storage uplift&quot;,&quot;AI time-of-use optimization&quot;,&quot;Total savings&quot;];
+  const data=r.info.type===&quot;P&quot;?[r.solarSave,r.arbSave,r.total]:[r.solarSave,0,r.total];
+  chart=new Chart(ctx,{type:&quot;bar&quot;,data:{labels:labels,datasets:[{data:data,borderRadius:12,backgroundColor:[&quot;rgba(37,99,235,.72)&quot;,&quot;rgba(180,83,9,.72)&quot;,&quot;rgba(5,150,105,.78)&quot;]}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=&gt;&quot;€&quot;+v}}}}})
+}
+function talk(r){
+  if(r.info.type===&quot;P&quot;)return `&lt;div class=&quot;lead&quot;&gt;${r.info.name} helps the household use more of its own solar energy and buy less electricity from the grid.&lt;/div&gt;&lt;p&gt;During the day, the system stores solar energy. Later, the household can use that stored energy instead of buying electricity at the retail price.&lt;/p&gt;&lt;p&gt;In this estimate, stored solar contributes &lt;strong&gt;${euro(r.solarSave)}&lt;/strong&gt; per year. AI time-of-use optimization adds another &lt;strong&gt;${euro(r.arbSave)}&lt;/strong&gt; by shifting part of the remaining grid electricity into lower-price periods.&lt;/p&gt;&lt;p&gt;The estimated yearly saving is &lt;strong&gt;${euro(r.total)}&lt;/strong&gt;.&lt;/p&gt;`;
+  return `&lt;div class=&quot;lead&quot;&gt;${r.info.name} helps households with existing solar keep more value at home.&lt;/div&gt;&lt;p&gt;Instead of exporting surplus solar at a low feed-in value, the battery stores that energy and makes it available later as high-value self-consumed electricity.&lt;/p&gt;&lt;p&gt;In this estimate, the system shifts about &lt;strong&gt;${kwh(r.stored)}&lt;/strong&gt; per year and creates about &lt;strong&gt;${euro(r.solarSave)}&lt;/strong&gt; in yearly savings.&lt;/p&gt;`
+}
+function eco(r){
+  if(r.info.type===&quot;P&quot;)return `&lt;div class=&quot;lead&quot;&gt;Lower grid electricity use also means lower CO₂ impact.&lt;/div&gt;&lt;p&gt;The stored solar energy in this scenario reduces grid electricity use by about &lt;strong&gt;${kwh(r.stored)}&lt;/strong&gt; per year.&lt;/p&gt;&lt;p&gt;That equals roughly &lt;strong&gt;${kg(r.totalCo2)} CO₂e&lt;/strong&gt; avoided each year, or about &lt;strong&gt;${treeText(r.totalCo2/r.tree)}&lt;/strong&gt; in annual tree absorption.&lt;/p&gt;`;
+  return `&lt;div class=&quot;lead&quot;&gt;The environmental story combines direct solar self-use and extra storage impact.&lt;/div&gt;&lt;p&gt;Total substituted grid electricity is about &lt;strong&gt;${kwh(r.totalSub)}&lt;/strong&gt; per year.&lt;/p&gt;&lt;p&gt;This equals roughly &lt;strong&gt;${kg(r.totalCo2)} CO₂e&lt;/strong&gt; avoided each year, or about &lt;strong&gt;${treeText(r.totalCo2/r.tree)}&lt;/strong&gt;.&lt;/p&gt;&lt;p&gt;The battery itself contributes an additional &lt;strong&gt;${kg(r.extraCo2)} CO₂e&lt;/strong&gt; reduction.&lt;/p&gt;`
+}
+function pvFormula(){return pvMethod.value===&quot;yield&quot;?`${V(&quot;pvSize&quot;)} × ${V(&quot;annualYield&quot;)}`:`${V(&quot;pvSize&quot;)} × ${V(&quot;solarHours&quot;)} × 365`}
+function rows(r){
+  if(r.info.type===&quot;P&quot;)return [
+    [&quot;PV generation&quot;,pvFormula(),kwh(r.pv),&quot;Estimated annual solar generation.&quot;],
+    [&quot;Stored solar&quot;,`min(${r.info.capacity.toFixed(3)} × 0.99 × 365, PV generation)`,kwh(r.stored),&quot;Solar energy stored and later used by the household.&quot;],
+    [&quot;Solar self-use savings&quot;,`${kwh(r.stored)} × ${r.retail} €/kWh`,euro(r.solarSave),&quot;Value of replacing retail electricity purchase.&quot;],
+    [&quot;Grid electricity after solar&quot;,`max(${r.load} - ${Math.round(r.pv)}, 0)`,kwh(r.grid),&quot;Remaining annual electricity need after solar generation.&quot;],
+    [&quot;AI optimized energy&quot;,`${kwh(r.grid)} × ${(r.shift*100).toFixed(0)}%`,kwh(r.arbEnergy),&quot;Portion optimized by AI time-of-use scheduling.&quot;],
+    [&quot;AI optimization savings&quot;,`${kwh(r.arbEnergy)} × ${r.spread} €/kWh`,euro(r.arbSave),&quot;Value from time-of-use price spread.&quot;],
+    [&quot;Annual total savings&quot;,`${euro(r.solarSave)} + ${euro(r.arbSave)}`,euro(r.total),&quot;Customer-facing yearly savings.&quot;],
+    [&quot;CO₂ reduction&quot;,`${kwh(r.stored)} × ${r.co2} kg/kWh`,kg(r.totalCo2),&quot;Avoided grid emissions.&quot;],
+    [&quot;Tree equivalent&quot;,`${kg(r.totalCo2)} ÷ ${r.tree}`,treeText(r.totalCo2/r.tree),&quot;Customer-friendly sustainability metric.&quot;]
+  ];
+  return [
+    [&quot;PV generation&quot;,pvFormula(),kwh(r.pv),&quot;Estimated annual solar generation.&quot;],
+    [&quot;Direct self-use&quot;,`${kwh(r.pv)} × ${(r.directRate*100).toFixed(0)}%`,kwh(r.direct),&quot;Solar already used directly without storage.&quot;],
+    [&quot;Stored energy&quot;,`${r.info.capacity.toFixed(4)} × 0.9 × 365`,kwh(r.stored),&quot;Energy shifted by the battery each year.&quot;],
+    [&quot;Storage uplift savings&quot;,`${kwh(r.stored)} × (${r.retail} - ${r.feed})`,euro(r.solarSave),&quot;Low-value exported energy becomes high-value self-consumption.&quot;],
+    [&quot;Annual total savings&quot;,&quot;Storage uplift value only&quot;,euro(r.total),&quot;No household annual consumption required in this Marketing logic.&quot;],
+    [&quot;Total substituted electricity&quot;,`${kwh(r.direct)} + ${kwh(r.stored)}`,kwh(r.totalSub),&quot;Used for environmental value.&quot;],
+    [&quot;Total CO₂ reduction&quot;,`${kwh(r.totalSub)} × ${r.co2} kg/kWh`,kg(r.totalCo2),&quot;Total avoided grid emissions.&quot;],
+    [&quot;Extra storage CO₂ reduction&quot;,`${kwh(r.stored)} × ${r.co2} kg/kWh`,kg(r.extraCo2),&quot;Additional environmental impact from storage.&quot;],
+    [&quot;Tree equivalent&quot;,`${kg(r.totalCo2)} ÷ ${r.tree}`,treeText(r.totalCo2/r.tree),&quot;Customer-friendly sustainability metric.&quot;]
+  ]
+}
+function renderTable(r){detailTable.innerHTML=rows(r).map(x=&gt;`&lt;tr&gt;&lt;td&gt;${x[0]}&lt;/td&gt;&lt;td&gt;${x[1]}&lt;/td&gt;&lt;td&gt;${x[2]}&lt;/td&gt;&lt;td&gt;${x[3]}&lt;/td&gt;&lt;/tr&gt;`).join(&quot;&quot;)}
+function render(){
+  visibility();
+  const r=calc(),c=totalCost(r.info);
+  scenarioDescription.textContent=r.info.type===&quot;P&quot;?&quot;P2800 Pro estimate: solar self-use plus AI time-of-use optimization. Annual household consumption is used for AI arbitrage.&quot;:&quot;E6000/E6000H estimate: higher solar self-consumption after low feed-in compensation. Annual household consumption is not required by this Marketing logic.&quot;;
+  productMetric.textContent=r.info.name;
+  capacityMetric.textContent=r.info.capacity.toFixed(3)+&quot; kWh&quot;;
+  pvMetric.textContent=kwh(r.pv);
+  loadLabel.textContent=r.info.type===&quot;P&quot;?&quot;Annual Use&quot;:&quot;Direct Self-use&quot;;
+  loadMetric.textContent=r.info.type===&quot;P&quot;?kwh(r.load):kwh(r.direct);
+  costMetric.textContent=c?euroRound(c):&quot;Input&quot;;
+  annualSavings.textContent=euroRound(r.total);
+  savingStory.innerHTML=r.info.type===&quot;P&quot;?`By storing solar energy and optimizing part of the remaining grid electricity, this configuration can save an estimated &lt;strong&gt;${euro(r.total)}&lt;/strong&gt; per year.`:`By turning low-value exported solar into high-value self-consumption, this system can save an estimated &lt;strong&gt;${euro(r.total)}&lt;/strong&gt; per year.`;
+  logicPill.textContent=r.logic;
+  roiPill.textContent=c?`ROI ${(r.total/c*100).toFixed(1)}%`:&quot;ROI —&quot;;
+  paybackPill.textContent=c?`Payback ${(c/r.total).toFixed(1)}Y`:&quot;Payback —&quot;;
+  solarValueMetric.textContent=euroRound(r.solarSave);
+  arbitrageMetric.textContent=euroRound(r.arbSave);
+  co2Metric.textContent=kg(r.totalCo2);
+  treeMetric.textContent=treeText(r.totalCo2/r.tree);
+  talkTrack.innerHTML=talk(r);
+  ecoTrack.innerHTML=eco(r);
+  logicNote.textContent=r.info.type===&quot;P&quot;?&quot;P2800 Pro: Annual household consumption is needed because AI arbitrage is based on remaining grid electricity after PV generation.&quot;:&quot;E6000/E6000H: Annual household consumption is hidden because the Marketing model uses battery shifted energy × (retail price - feed-in value).&quot;;
+  disclaimerBox.innerHTML=&quot;&lt;strong&gt;Disclaimer:&lt;/strong&gt; This is an estimate for customer communication. Actual savings depend on weather, roof or balcony conditions, household load profile, electricity tariff, feed-in compensation, local grid rules, installation conditions and user behavior.&quot;;
+  renderTable(r);renderChart(r)
+}
+product.addEventListener(&quot;change&quot;,()=&gt;{updateDefaults();render()});
+document.querySelectorAll(&quot;input,select&quot;).forEach(el=&gt;{if(el.id!==&quot;product&quot;){el.addEventListener(&quot;input&quot;,render);el.addEventListener(&quot;change&quot;,render)}});
+window.onload=render;
+&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;
+"></iframe>
+  <iframe id="engineeringFrame" class="modeFrame" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;SAMDUO Engineering ROI Estimator&lt;/title&gt;
+&lt;script src=&quot;https://cdn.jsdelivr.net/npm/chart.js&quot;&gt;&lt;/script&gt;
+&lt;style&gt;
+:root{
+  --navy:#06111f;--navy2:#12365d;--blue:#2563eb;--green:#059669;--amber:#b45309;--purple:#7c3aed;
+  --text:#0f172a;--muted:#64748b;--line:#dbe3ee;--soft:#f8fafc;
+  --shadow:0 22px 70px rgba(15,23,42,.10);--shadow2:0 12px 34px rgba(15,23,42,.07)
+}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,Arial,sans-serif;background:radial-gradient(circle at 12% 0%,rgba(37,99,235,.16),transparent 28%),radial-gradient(circle at 90% 5%,rgba(124,58,237,.13),transparent 28%),linear-gradient(180deg,#f8fbff,#eef5fc);color:var(--text)}
+.wrap{max-width:1400px;margin:auto;padding:28px 20px 56px}
+.hero{border-radius:38px;padding:38px 42px;color:white;background:linear-gradient(135deg,var(--navy),var(--navy2) 62%,#2b3f82);box-shadow:0 30px 88px rgba(15,23,42,.24);margin-bottom:24px;overflow:hidden;position:relative}
+.hero:after{content:&quot;&quot;;position:absolute;right:-150px;top:-150px;width:420px;height:420px;border-radius:999px;background:radial-gradient(circle,rgba(124,58,237,.34),transparent 68%)}
+.heroTop{display:flex;justify-content:space-between;gap:20px;position:relative;z-index:1}.badge{font-size:12px;font-weight:850;letter-spacing:.07em;text-transform:uppercase;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:8px 14px}.logo{font-weight:950;letter-spacing:.17em;font-size:22px}
+h1{font-size:clamp(38px,5vw,68px);line-height:1.02;letter-spacing:-.055em;margin:24px 0 14px;max-width:1060px;position:relative;z-index:1}.hero p{max-width:1040px;color:rgba(255,255,255,.82);line-height:1.72;margin:0;font-size:16px;position:relative;z-index:1}
+.layout{display:grid;grid-template-columns:430px 1fr;gap:22px;align-items:start}.panel,.card,.result,.metric,.section{background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:30px;box-shadow:var(--shadow)}
+.panel{padding:24px;position:sticky;top:18px}h2,h3{margin:0 0 8px}.sub{color:var(--muted);font-size:14px;line-height:1.62}.field{margin-bottom:15px}label{display:block;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#263449;margin-bottom:7px}.req{color:#dc2626}
+select,input{width:100%;border:1px solid #cfd8e3;border-radius:16px;padding:13px 14px;font-size:15px;background:white;outline:none}select:focus,input:focus{border-color:rgba(37,99,235,.55);box-shadow:0 0 0 4px rgba(37,99,235,.10)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.groupTitle{font-size:12px;font-weight:950;color:#0f172a;text-transform:uppercase;letter-spacing:.08em;margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+details{border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:#fbfdff;margin-top:10px}summary{font-weight:900;color:#263449;cursor:pointer;font-size:13px}
+.card{padding:18px;margin-bottom:18px}.configGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.configItem{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:14px}.configItem .k{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.06em}.configItem .v{font-size:21px;font-weight:950;margin-top:6px;letter-spacing:-.03em}
+.result{padding:30px;margin-bottom:18px;border-top:5px solid var(--purple);position:relative;overflow:hidden}.eyebrow{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.big{font-size:clamp(56px,7vw,96px);line-height:.9;font-weight:950;letter-spacing:-.065em;margin:14px 0 10px;color:var(--purple)}.resultText{max-width:820px;color:#475569;font-size:15px;line-height:1.72}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.pill{display:inline-flex;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:900;background:#f3e8ff;color:#6d28d9}.pill.green{background:#ecfdf5;color:var(--green)}.pill.blue{background:#eff6ff;color:#1d4ed8}
+.metricGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.metric{padding:18px;box-shadow:var(--shadow2)}.metric .k{font-size:12px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.06em}.metric .v{font-size:30px;font-weight:950;margin-top:8px;letter-spacing:-.04em}.blue .v{color:var(--blue)}.green .v{color:var(--green)}.amber .v{color:var(--amber)}.purple .v{color:var(--purple)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}.section{padding:22px;margin-bottom:18px}.section.blue{border-top:5px solid var(--blue)}.section.green{border-top:5px solid var(--green)}.section.purple{border-top:5px solid var(--purple)}
+.talk{font-size:15px;line-height:1.84;color:#334155}.talk strong{color:#0f172a}.talk .lead{font-size:18px;font-weight:900;color:#0f172a;line-height:1.45;margin-bottom:10px}
+.tableWrap{overflow:auto}table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:14px}th{text-align:left;font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;padding:0 12px}td{background:var(--soft);padding:14px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top}td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px;font-weight:900}td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
+.disclaimer{font-size:12px;color:#64748b;line-height:1.7;background:white;border:1px solid var(--line);border-radius:22px;padding:16px}.hidden{display:none!important}
+@media(max-width:1150px){.layout,.split{grid-template-columns:1fr}.panel{position:relative;top:0}.metricGrid,.configGrid{grid-template-columns:repeat(2,1fr)}}@media(max-width:720px){.grid2,.metricGrid,.configGrid{grid-template-columns:1fr}.hero{padding:28px 22px}}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;wrap&quot;&gt;
+  &lt;div class=&quot;hero&quot;&gt;
+    &lt;div class=&quot;heroTop&quot;&gt;&lt;span class=&quot;badge&quot;&gt;Engineering ROI · constrained energy flow&lt;/span&gt;&lt;span class=&quot;logo&quot;&gt;SAMDUO&lt;/span&gt;&lt;/div&gt;
+    &lt;h1&gt;Estimate realistic savings using energy-flow constraints.&lt;/h1&gt;
+    &lt;p&gt;This Engineering Mode is not a marketing claim. It estimates value by checking PV surplus, household demand, battery throughput, cycle utilization and remaining capacity for AI arbitrage.&lt;/p&gt;
+  &lt;/div&gt;
 
-      <div class="section">
-        <h3>Detailed Calculation Table</h3>
-        <div class="tableWrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Marketing Logic</th>
-                <th>Optimized Logic</th>
-                <th>Difference / Meaning</th>
-              </tr>
-            </thead>
-            <tbody id="detailTable"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
+  &lt;div class=&quot;layout&quot;&gt;
+    &lt;div class=&quot;panel&quot;&gt;
+      &lt;h2&gt;Engineering Inputs&lt;/h2&gt;
+      &lt;p class=&quot;sub&quot;&gt;This mode needs more inputs because it limits savings by real energy flow.&lt;/p&gt;
+
+      &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Product Model &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;select id=&quot;product&quot;&gt;
+        &lt;option value=&quot;P2800Pro&quot; selected&gt;P2800 Pro&lt;/option&gt;
+        &lt;option value=&quot;E6000&quot;&gt;E6000&lt;/option&gt;
+        &lt;option value=&quot;E6000H&quot;&gt;E6000H&lt;/option&gt;
+      &lt;/select&gt;&lt;/div&gt;
+
+      &lt;div id=&quot;pConfig&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;P2800 Pro Battery Configuration &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;select id=&quot;batteryCount&quot;&gt;
+          &lt;option value=&quot;1&quot;&gt;Base unit only · 2.736 kWh&lt;/option&gt;
+          &lt;option value=&quot;2&quot;&gt;Base + 1 BP2800 · 5.472 kWh&lt;/option&gt;
+          &lt;option value=&quot;3&quot; selected&gt;Base + 2 BP2800 · 8.208 kWh&lt;/option&gt;
+          &lt;option value=&quot;4&quot;&gt;Base + 3 BP2800 · 10.944 kWh&lt;/option&gt;
+          &lt;option value=&quot;5&quot;&gt;Base + 4 BP2800 · 13.680 kWh&lt;/option&gt;
+          &lt;option value=&quot;6&quot;&gt;Base + 5 BP2800 · 16.416 kWh&lt;/option&gt;
+        &lt;/select&gt;&lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;groupTitle&quot;&gt;Price&lt;/div&gt;
+      &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Base Unit Price (€) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;basePrice&quot; type=&quot;number&quot; placeholder=&quot;Enter base unit price&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;field&quot; id=&quot;batteryPriceField&quot;&gt;&lt;label&gt;BP2800 Unit Price (€) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;batteryPrice&quot; type=&quot;number&quot; placeholder=&quot;Enter battery unit price&quot;&gt;&lt;/div&gt;
+
+      &lt;div class=&quot;groupTitle&quot;&gt;Household &amp; PV&lt;/div&gt;
+      &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Annual Household Consumption (kWh) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;annualLoad&quot; type=&quot;number&quot; value=&quot;4000&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;field&quot;&gt;&lt;label&gt;PV Generation Method &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;select id=&quot;pvMethod&quot;&gt;
+        &lt;option value=&quot;yield&quot; selected&gt;By annual PV yield&lt;/option&gt;
+        &lt;option value=&quot;hours&quot;&gt;By daily effective solar hours&lt;/option&gt;
+      &lt;/select&gt;&lt;/div&gt;
+      &lt;div class=&quot;grid2&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;PV Size (kW) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;pvSize&quot; type=&quot;number&quot; step=&quot;0.1&quot; value=&quot;3.6&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot; id=&quot;annualYieldField&quot;&gt;&lt;label&gt;Annual PV Yield (kWh/kW/year) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;annualYield&quot; type=&quot;number&quot; step=&quot;1&quot; value=&quot;1100&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot; id=&quot;solarHoursField&quot; style=&quot;display:none&quot;&gt;&lt;label&gt;Effective Solar Hours / Day &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;solarHours&quot; type=&quot;number&quot; step=&quot;0.1&quot; value=&quot;3.0&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;grid2&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Direct Self-use Rate (%) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;directSelfUse&quot; type=&quot;number&quot; value=&quot;25&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Base Load (W) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;baseLoad&quot; type=&quot;number&quot; value=&quot;300&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;groupTitle&quot;&gt;Battery &amp; EMS constraints&lt;/div&gt;
+      &lt;div class=&quot;grid2&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Round-trip Efficiency (%) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;rte&quot; type=&quot;number&quot; value=&quot;90&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Cycle Utilization (%) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;cycleUtil&quot; type=&quot;number&quot; value=&quot;85&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;grid2&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Dispatch Window (h/day) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;dispatchHours&quot; type=&quot;number&quot; value=&quot;8&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Dispatch Days/year &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;dispatchDays&quot; type=&quot;number&quot; value=&quot;300&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;groupTitle&quot;&gt;Electricity assumptions&lt;/div&gt;
+      &lt;div class=&quot;grid2&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Retail Price (€ / kWh) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;retailPrice&quot; type=&quot;number&quot; step=&quot;0.001&quot; value=&quot;0.40&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Feed-in Value (€ / kWh) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;feedIn&quot; type=&quot;number&quot; step=&quot;0.001&quot; value=&quot;0.025&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;grid2&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;TOU Price Spread (€ / kWh) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;spread&quot; type=&quot;number&quot; step=&quot;0.001&quot; value=&quot;0.132&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;field&quot;&gt;&lt;label&gt;AI Shift Ratio (%) &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/label&gt;&lt;input id=&quot;shiftRatio&quot; type=&quot;number&quot; value=&quot;40&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;details&gt;
+        &lt;summary&gt;Environmental assumptions&lt;/summary&gt;
+        &lt;div class=&quot;grid2&quot; style=&quot;margin-top:14px&quot;&gt;
+          &lt;div class=&quot;field&quot;&gt;&lt;label&gt;CO₂ Factor (kg/kWh)&lt;/label&gt;&lt;input id=&quot;co2Factor&quot; type=&quot;number&quot; step=&quot;0.001&quot; value=&quot;0.425&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;&lt;label&gt;Tree Absorption (kg/year)&lt;/label&gt;&lt;input id=&quot;treeFactor&quot; type=&quot;number&quot; step=&quot;0.1&quot; value=&quot;18&quot;&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/details&gt;
+
+      &lt;div class=&quot;note&quot; id=&quot;logicNote&quot;&gt;Engineering Mode allocates battery throughput first to stored solar, then only remaining throughput/window can be used for AI arbitrage.&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div&gt;
+      &lt;div class=&quot;card&quot;&gt;&lt;h3&gt;Engineering Scenario&lt;/h3&gt;&lt;p class=&quot;sub&quot; id=&quot;scenarioDescription&quot;&gt;—&lt;/p&gt;&lt;div class=&quot;configGrid&quot;&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot;&gt;Product&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;productMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot;&gt;Battery Capacity&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;capacityMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot;&gt;PV Generation&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;pvMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot;&gt;Battery Throughput&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;throughputMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;configItem&quot;&gt;&lt;div class=&quot;k&quot;&gt;System Cost&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;costMetric&quot;&gt;Input&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;&lt;/div&gt;
+
+      &lt;div class=&quot;result&quot;&gt;&lt;div class=&quot;eyebrow&quot;&gt;Estimated engineering annual savings&lt;/div&gt;&lt;div id=&quot;annualSavings&quot; class=&quot;big&quot;&gt;€0&lt;/div&gt;&lt;div id=&quot;savingStory&quot; class=&quot;resultText&quot;&gt;—&lt;/div&gt;&lt;div class=&quot;pills&quot;&gt;
+        &lt;span class=&quot;pill&quot; id=&quot;roiPill&quot;&gt;ROI —&lt;/span&gt;&lt;span class=&quot;pill&quot; id=&quot;paybackPill&quot;&gt;Payback —&lt;/span&gt;&lt;span class=&quot;pill green&quot; id=&quot;logicPill&quot;&gt;Engineering constrained model&lt;/span&gt;
+      &lt;/div&gt;&lt;/div&gt;
+
+      &lt;div class=&quot;metricGrid&quot;&gt;
+        &lt;div class=&quot;metric blue&quot;&gt;&lt;div class=&quot;k&quot;&gt;Stored Solar Savings&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;solarValueMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;metric amber&quot;&gt;&lt;div class=&quot;k&quot;&gt;AI Arbitrage Savings&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;arbitrageMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;metric purple&quot;&gt;&lt;div class=&quot;k&quot;&gt;Stored Solar Energy&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;storedMetric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;metric green&quot;&gt;&lt;div class=&quot;k&quot;&gt;CO₂ Reduced&lt;/div&gt;&lt;div class=&quot;v&quot; id=&quot;co2Metric&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;card&quot;&gt;&lt;h3&gt;Engineering Savings Breakdown&lt;/h3&gt;&lt;p class=&quot;sub&quot;&gt;Stored solar and AI arbitrage are separated and cannot reuse the same battery throughput.&lt;/p&gt;&lt;canvas id=&quot;savingsChart&quot; height=&quot;100&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;
+
+      &lt;div class=&quot;split&quot;&gt;
+        &lt;div class=&quot;section purple&quot;&gt;&lt;h3&gt;Engineering interpretation&lt;/h3&gt;&lt;div class=&quot;talk&quot; id=&quot;talkTrack&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;section green&quot;&gt;&lt;h3&gt;Energy flow summary&lt;/h3&gt;&lt;div class=&quot;talk&quot; id=&quot;flowTrack&quot;&gt;—&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;details class=&quot;section&quot; open&gt;&lt;summary&gt;Show detailed engineering calculation&lt;/summary&gt;&lt;div class=&quot;tableWrap&quot; style=&quot;margin-top:16px&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Item&lt;/th&gt;&lt;th&gt;Formula&lt;/th&gt;&lt;th&gt;Result&lt;/th&gt;&lt;th&gt;Meaning&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody id=&quot;detailTable&quot;&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;/details&gt;
+      &lt;div class=&quot;disclaimer&quot;&gt;&lt;strong&gt;Disclaimer:&lt;/strong&gt; Engineering Mode is still a simplified annual model, not an 8760-hour dispatch simulation. It is stricter than Marketing Mode, but actual savings still depend on real load curves, weather, battery SOC strategy, tariff timing, inverter limits, export rules and installation conditions.&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+let chart;
+function V(id){return Number(document.getElementById(id).value)||0}
+function euro(x){return &quot;€&quot;+Number(x).toFixed(2)}
+function euroRound(x){return &quot;€&quot;+Math.round(x).toLocaleString()}
+function kwh(x){return Math.round(x).toLocaleString()+&quot; kWh&quot;}
+function kg(x){return Math.round(x).toLocaleString()+&quot; kg&quot;}
+
+function productInfo(){
+  const p=product.value;
+  if(p===&quot;P2800Pro&quot;){
+    const count=Number(batteryCount.value);
+    return{type:&quot;P&quot;,name:&quot;P2800 Pro&quot;+(count&gt;1?&quot; + &quot;+(count-1)+&quot; BP2800&quot;:&quot;&quot;),capacity:2.736*count,count:count}
+  }
+  return{type:&quot;E&quot;,name:p,capacity:6.0288,count:1}
+}
+function totalCost(info){
+  const base=V(&quot;basePrice&quot;),bp=V(&quot;batteryPrice&quot;);
+  if(!base)return null;
+  if(info.type===&quot;P&quot;&amp;&amp;info.count&gt;1){if(!bp)return null;return base+(info.count-1)*bp}
+  return base
+}
+function pvGeneration(){return pvMethod.value===&quot;yield&quot;?V(&quot;pvSize&quot;)*V(&quot;annualYield&quot;):V(&quot;pvSize&quot;)*V(&quot;solarHours&quot;)*365}
+function calc(){
+  const info=productInfo();
+  const load=V(&quot;annualLoad&quot;);
+  const pv=pvGeneration();
+  const directRate=V(&quot;directSelfUse&quot;)/100;
+  const baseLoadW=V(&quot;baseLoad&quot;);
+  const rte=V(&quot;rte&quot;)/100;
+  const cycle=V(&quot;cycleUtil&quot;)/100;
+  const dispatchHours=V(&quot;dispatchHours&quot;);
+  const dispatchDays=V(&quot;dispatchDays&quot;);
+  const retail=V(&quot;retailPrice&quot;);
+  const feed=V(&quot;feedIn&quot;);
+  const spread=V(&quot;spread&quot;);
+  const shift=V(&quot;shiftRatio&quot;)/100;
+  const co2=V(&quot;co2Factor&quot;);
+
+  const directSelfUse=Math.min(pv*directRate,load);
+  const pvSurplus=Math.max(pv-directSelfUse,0);
+  const remainingLoad=Math.max(load-directSelfUse,0);
+  const batteryThroughput=info.capacity*rte*cycle*365;
+  const loadWindow=(baseLoadW/1000)*dispatchHours*dispatchDays;
+
+  const storedSolar=Math.min(pvSurplus,batteryThroughput,remainingLoad,loadWindow);
+  const solarSaving=storedSolar*(retail-feed);
+
+  const gridImportAfterSolar=Math.max(load-directSelfUse-storedSolar,0);
+  const remainingThroughput=Math.max(batteryThroughput-storedSolar,0);
+  const remainingWindow=Math.max(loadWindow-storedSolar,0);
+  const arbitrageEnergy=Math.min(gridImportAfterSolar*shift,remainingThroughput,remainingWindow);
+  const arbitrageSaving=arbitrageEnergy*spread;
+
+  const total=solarSaving+arbitrageSaving;
+  const co2Reduced=(directSelfUse+storedSolar)*co2;
+
+  return{info,load,pv,directSelfUse,pvSurplus,remainingLoad,batteryThroughput,loadWindow,storedSolar,solarSaving,gridImportAfterSolar,remainingThroughput,remainingWindow,arbitrageEnergy,arbitrageSaving,total,co2Reduced,retail,feed,spread,shift,rte,cycle,dispatchHours,dispatchDays,baseLoadW}
+}
+function updateDefaults(){
+  if(product.value===&quot;P2800Pro&quot;){
+    annualLoad.value=4000; pvSize.value=3.6; pvMethod.value=&quot;yield&quot;; annualYield.value=1100; solarHours.value=3.0;
+    retailPrice.value=0.40; feedIn.value=0.025; spread.value=0.132; shiftRatio.value=40; directSelfUse.value=25; co2Factor.value=0.425; baseLoad.value=300;
+  }else{
+    annualLoad.value=3285; pvSize.value=2; pvMethod.value=&quot;hours&quot;; annualYield.value=1642.5; solarHours.value=4.5;
+    retailPrice.value=0.30; feedIn.value=0.025; spread.value=0.132; shiftRatio.value=40; directSelfUse.value=25; co2Factor.value=0.45; baseLoad.value=300;
+  }
+}
+function visibility(){
+  const info=productInfo();
+  pConfig.classList.toggle(&quot;hidden&quot;,info.type!==&quot;P&quot;);
+  batteryPriceField.classList.toggle(&quot;hidden&quot;,!(info.type===&quot;P&quot;&amp;&amp;info.count&gt;1));
+  annualYieldField.style.display=pvMethod.value===&quot;yield&quot;?&quot;block&quot;:&quot;none&quot;;
+  solarHoursField.style.display=pvMethod.value===&quot;hours&quot;?&quot;block&quot;:&quot;none&quot;;
+}
+function renderChart(r){
+  const ctx=savingsChart.getContext(&quot;2d&quot;);
+  if(chart)chart.destroy();
+  chart=new Chart(ctx,{type:&quot;bar&quot;,data:{labels:[&quot;Stored solar saving&quot;,&quot;AI arbitrage saving&quot;,&quot;Total&quot;],datasets:[{data:[r.solarSaving,r.arbitrageSaving,r.total],borderRadius:12,backgroundColor:[&quot;rgba(37,99,235,.72)&quot;,&quot;rgba(180,83,9,.72)&quot;,&quot;rgba(124,58,237,.78)&quot;]}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=&gt;&quot;€&quot;+v}}}}})
+}
+function talk(r){
+  return `&lt;div class=&quot;lead&quot;&gt;Engineering Mode checks whether the energy can physically create value.&lt;/div&gt;
+  &lt;p&gt;Instead of assuming all battery capacity creates savings, this model first calculates PV generation, direct self-use, PV surplus, remaining household load and annual battery throughput.&lt;/p&gt;
+  &lt;p&gt;Stored solar is limited by &lt;strong&gt;PV surplus&lt;/strong&gt;, &lt;strong&gt;battery throughput&lt;/strong&gt;, &lt;strong&gt;remaining load&lt;/strong&gt; and the &lt;strong&gt;load window&lt;/strong&gt;.&lt;/p&gt;
+  &lt;p&gt;AI arbitrage is only calculated from the remaining grid import, remaining battery throughput and remaining load window, so the same battery capacity is not counted twice.&lt;/p&gt;`
+}
+function flow(r){
+  return `&lt;p&gt;Annual PV generation: &lt;strong&gt;${kwh(r.pv)}&lt;/strong&gt;.&lt;/p&gt;
+  &lt;p&gt;Direct self-use before storage: &lt;strong&gt;${kwh(r.directSelfUse)}&lt;/strong&gt;.&lt;/p&gt;
+  &lt;p&gt;PV surplus available for charging: &lt;strong&gt;${kwh(r.pvSurplus)}&lt;/strong&gt;.&lt;/p&gt;
+  &lt;p&gt;Battery annual throughput limit: &lt;strong&gt;${kwh(r.batteryThroughput)}&lt;/strong&gt;.&lt;/p&gt;
+  &lt;p&gt;Stored solar used by household: &lt;strong&gt;${kwh(r.storedSolar)}&lt;/strong&gt;.&lt;/p&gt;
+  &lt;p&gt;AI arbitrage energy after constraints: &lt;strong&gt;${kwh(r.arbitrageEnergy)}&lt;/strong&gt;.&lt;/p&gt;`
+}
+function pvFormula(){return pvMethod.value===&quot;yield&quot;?`${V(&quot;pvSize&quot;)} × ${V(&quot;annualYield&quot;)}`:`${V(&quot;pvSize&quot;)} × ${V(&quot;solarHours&quot;)} × 365`}
+function rows(r){return [
+  [&quot;PV generation&quot;,pvFormula(),kwh(r.pv),&quot;Estimated annual PV generation.&quot;],
+  [&quot;Direct self-use&quot;,`${kwh(r.pv)} × ${V(&quot;directSelfUse&quot;)}%`,kwh(r.directSelfUse),&quot;Solar used directly before battery storage.&quot;],
+  [&quot;PV surplus&quot;,`${kwh(r.pv)} - ${kwh(r.directSelfUse)}`,kwh(r.pvSurplus),&quot;Solar available to charge the battery.&quot;],
+  [&quot;Battery throughput&quot;,`${r.info.capacity.toFixed(3)} × ${(r.rte*100).toFixed(0)}% × ${(r.cycle*100).toFixed(0)}% × 365`,kwh(r.batteryThroughput),&quot;Annual usable battery cycling capacity.&quot;],
+  [&quot;Remaining load&quot;,`${kwh(r.load)} - ${kwh(r.directSelfUse)}`,kwh(r.remainingLoad),&quot;Household demand left after direct solar use.&quot;],
+  [&quot;Load window limit&quot;,`${V(&quot;baseLoad&quot;)}/1000 × ${V(&quot;dispatchHours&quot;)} × ${V(&quot;dispatchDays&quot;)}`,kwh(r.loadWindow),&quot;Energy household can realistically consume during dispatch windows.&quot;],
+  [&quot;Stored solar&quot;,`min(PV surplus, battery throughput, remaining load, load window)`,kwh(r.storedSolar),&quot;Solar energy that can realistically be stored and used.&quot;],
+  [&quot;Solar saving&quot;,`${kwh(r.storedSolar)} × (${r.retail} - ${r.feed})`,euro(r.solarSaving),&quot;Value from avoiding low-value export and replacing retail purchase.&quot;],
+  [&quot;Grid import after stored solar&quot;,`${kwh(r.load)} - ${kwh(r.directSelfUse)} - ${kwh(r.storedSolar)}`,kwh(r.gridImportAfterSolar),&quot;Remaining grid electricity after solar storage.&quot;],
+  [&quot;Remaining throughput&quot;,`${kwh(r.batteryThroughput)} - ${kwh(r.storedSolar)}`,kwh(r.remainingThroughput),&quot;Battery throughput still available for arbitrage.&quot;],
+  [&quot;Remaining load window&quot;,`${kwh(r.loadWindow)} - ${kwh(r.storedSolar)}`,kwh(r.remainingWindow),&quot;Dispatch window still available after stored solar.&quot;],
+  [&quot;Arbitrage energy&quot;,`min(grid import × ${(r.shift*100).toFixed(0)}%, remaining throughput, remaining window)`,kwh(r.arbitrageEnergy),&quot;AI arbitrage energy after physical constraints.&quot;],
+  [&quot;Arbitrage saving&quot;,`${kwh(r.arbitrageEnergy)} × ${r.spread}`,euro(r.arbitrageSaving),&quot;Value from TOU price spread.&quot;],
+  [&quot;Annual savings&quot;,`${euro(r.solarSaving)} + ${euro(r.arbitrageSaving)}`,euro(r.total),&quot;Engineering-mode annual value.&quot;]
+]}
+function renderTable(r){detailTable.innerHTML=rows(r).map(x=&gt;`&lt;tr&gt;&lt;td&gt;${x[0]}&lt;/td&gt;&lt;td&gt;${x[1]}&lt;/td&gt;&lt;td&gt;${x[2]}&lt;/td&gt;&lt;td&gt;${x[3]}&lt;/td&gt;&lt;/tr&gt;`).join(&quot;&quot;)}
+function render(){
+  visibility();
+  const r=calc(),c=totalCost(r.info);
+  scenarioDescription.textContent=&quot;Engineering Mode estimates energy value using PV surplus, household load, battery throughput and dispatch-window constraints.&quot;;
+  productMetric.textContent=r.info.name;
+  capacityMetric.textContent=r.info.capacity.toFixed(3)+&quot; kWh&quot;;
+  pvMetric.textContent=kwh(r.pv);
+  throughputMetric.textContent=kwh(r.batteryThroughput);
+  costMetric.textContent=c?euroRound(c):&quot;Input&quot;;
+  annualSavings.textContent=euroRound(r.total);
+  savingStory.innerHTML=`This constrained model estimates &lt;strong&gt;${euro(r.total)}&lt;/strong&gt; per year: &lt;strong&gt;${euro(r.solarSaving)}&lt;/strong&gt; from stored solar and &lt;strong&gt;${euro(r.arbitrageSaving)}&lt;/strong&gt; from AI arbitrage after physical limits.`;
+  roiPill.textContent=c?`ROI ${(r.total/c*100).toFixed(1)}%`:&quot;ROI —&quot;;
+  paybackPill.textContent=c?`Payback ${(c/r.total).toFixed(1)}Y`:&quot;Payback —&quot;;
+  solarValueMetric.textContent=euroRound(r.solarSaving);
+  arbitrageMetric.textContent=euroRound(r.arbitrageSaving);
+  storedMetric.textContent=kwh(r.storedSolar);
+  co2Metric.textContent=kg(r.co2Reduced);
+  talkTrack.innerHTML=talk(r);
+  flowTrack.innerHTML=flow(r);
+  renderTable(r);renderChart(r);
+}
+product.addEventListener(&quot;change&quot;,()=&gt;{updateDefaults();render()});
+document.querySelectorAll(&quot;input,select&quot;).forEach(el=&gt;{if(el.id!==&quot;product&quot;){el.addEventListener(&quot;input&quot;,render);el.addEventListener(&quot;change&quot;,render)}});
+window.onload=render;
+&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;
+"></iframe>
 </div>
 
 <script>
-const PRODUCTS = {
-  E6000: { name:"E6000", capacity:6.0288, stackable:false },
-  E6000H: { name:"E6000H", capacity:6.0288, stackable:false },
-  P2800: { name:"P2800", capacity:2.736, stackable:true }
-};
+function switchMode(mode) {
+  const marketing = document.getElementById('marketingFrame');
+  const engineering = document.getElementById('engineeringFrame');
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(t => t.classList.remove('active'));
 
-let chart;
-
-function v(id) {
-  return parseFloat(document.getElementById(id).value);
-}
-
-function euro(x) {
-  return Number.isFinite(x) ? "€" + Math.round(x).toLocaleString() : "—";
-}
-
-function kwh(x) {
-  return Number.isFinite(x) ? Math.round(x).toLocaleString() + " kWh" : "—";
-}
-
-function pct(x) {
-  return Number.isFinite(x) ? x.toFixed(1) + "%" : "—";
-}
-
-function cfg() {
-  const key = document.getElementById("product").value;
-  const p = PRODUCTS[key];
-  const count = key === "P2800" ? parseInt(document.getElementById("batteryCount").value, 10) : 1;
-  const added = key === "P2800" ? Math.max(0, count - 1) : 0;
-  const capacity = key === "P2800" ? p.capacity * count : p.capacity;
-  const productLabel = key === "P2800" && added > 0 ? "P2800 + " + added + " BP2800" : p.name;
-  return { key, p, count, added, capacity, productLabel };
-}
-
-function totalCost() {
-  const c = cfg();
-  const basePrice = v("basePrice");
-  const batteryPrice = v("batteryPrice");
-  if (!Number.isFinite(basePrice) || basePrice <= 0) return null;
-  if (c.key === "P2800" && c.added > 0) {
-    if (!Number.isFinite(batteryPrice) || batteryPrice < 0) return null;
-    return basePrice + c.added * batteryPrice;
-  }
-  return basePrice;
-}
-
-function marketingCalc() {
-  const c = cfg();
-  const annualLoad = v("annualLoad");
-  const pvGeneration = v("pvSize") * v("pvYield");
-  const retail = v("retailPrice");
-  const feedIn = v("feedIn");
-  const spread = v("spread");
-  const shiftRatio = v("shiftRatio") / 100;
-
-  let storedEnergy;
-  let solarSaving;
-
-  if (c.key === "P2800") {
-    storedEnergy = Math.min(c.capacity * 0.99 * 365, pvGeneration);
-    solarSaving = storedEnergy * retail;
+  if (mode === 'marketing') {
+    marketing.classList.add('active');
+    engineering.classList.remove('active');
+    document.querySelector('.tab.marketing').classList.add('active');
+     E6000/E6000H = feed-in avoidance and higher self-consumption.';
   } else {
-    storedEnergy = c.capacity * 0.9 * 365;
-    solarSaving = storedEnergy * (retail - feedIn);
+    engineering.classList.add('active');
+    marketing.classList.remove('active');
+    document.querySelector('.tab.engineering').classList.add('active');
+    
   }
-
-  const gridPurchase = Math.max(annualLoad - pvGeneration, 0);
-  const arbitrageEnergy = gridPurchase * shiftRatio;
-  const arbitrageSaving = arbitrageEnergy * spread;
-  const total = solarSaving + arbitrageSaving;
-  const cost = totalCost();
-
-  return {
-    pvGeneration, storedEnergy, solarSaving, gridPurchase,
-    arbitrageEnergy, arbitrageSaving, total,
-    roi: cost ? total / cost * 100 : null,
-    payback: cost ? cost / total : null
-  };
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
-function optimizedCalc() {
-  const c = cfg();
-  const annualLoad = v("annualLoad");
-  const pvGeneration = v("pvSize") * v("pvYield");
-  const retail = v("retailPrice");
-  const feedIn = v("feedIn");
-  const spread = v("spread");
-  const shiftRatio = v("shiftRatio") / 100;
-  const directSelfUseRatio = v("directSelfUse") / 100;
-  const baseLoadW = v("baseLoadW");
-
-  const directSelfUse = Math.min(pvGeneration * directSelfUseRatio, annualLoad);
-  const pvSurplus = Math.max(pvGeneration - directSelfUse, 0);
-  const remainingLoad = Math.max(annualLoad - directSelfUse, 0);
-  const batteryThroughput = c.capacity * 0.9 * 365;
-
-  const storedSolar = Math.min(pvSurplus, batteryThroughput, remainingLoad);
-  const solarSaving = storedSolar * (retail - feedIn);
-
-  const gridImportAfterPV = Math.max(annualLoad - directSelfUse - storedSolar, 0);
-  const loadWindowLimit = (baseLoadW / 1000) * 8 * 300;
-  const arbitrageEnergy = Math.min(gridImportAfterPV * shiftRatio, batteryThroughput, loadWindowLimit);
-  const arbitrageSaving = arbitrageEnergy * spread;
-
-  const total = solarSaving + arbitrageSaving;
-  const cost = totalCost();
-
-  return {
-    pvGeneration, directSelfUse, pvSurplus, remainingLoad, batteryThroughput,
-    storedSolar, solarSaving, gridImportAfterPV, loadWindowLimit,
-    arbitrageEnergy, arbitrageSaving, total,
-    roi: cost ? total / cost * 100 : null,
-    payback: cost ? cost / total : null
-  };
-}
-
-function updateVisibility() {
-  const c = cfg();
-  document.getElementById("batteryCountField").style.display = c.key === "P2800" ? "block" : "none";
-  document.getElementById("batteryPriceField").style.display = c.key === "P2800" && c.added > 0 ? "block" : "none";
-  if (!(c.key === "P2800" && c.added > 0)) {
-    document.getElementById("batteryPrice").value = "";
-  }
-}
-
-function drawChart(m, o) {
-  const ctx = document.getElementById("compareChart").getContext("2d");
-  if (chart) chart.destroy();
-  chart = new Chart(ctx, {
-    type:"bar",
-    data:{
-      labels:["Solar Saving", "Arbitrage Saving", "Total Annual Saving"],
-      datasets:[
-        { label:"Marketing Logic", data:[m.solarSaving, m.arbitrageSaving, m.total], backgroundColor:"rgba(180,83,9,.65)" },
-        { label:"Optimized Logic", data:[o.solarSaving, o.arbitrageSaving, o.total], backgroundColor:"rgba(37,99,235,.65)" }
-      ]
-    },
-    options:{
-      responsive:true,
-      plugins:{ legend:{ position:"bottom" } },
-      scales:{ y:{ ticks:{ callback:function(value){ return "€" + value; } } } }
-    }
-  });
-}
-
-function renderTable(m, o) {
-  const rows = [
-    ["PV generation", kwh(m.pvGeneration), kwh(o.pvGeneration), "Same input: PV size × annual yield."],
-    ["Marketing moved energy / optimized stored solar", kwh(m.storedEnergy), kwh(o.storedSolar), "Same capacity. Difference comes from whether PV surplus and load are capped."],
-    ["Solar saving", euro(m.solarSaving), euro(o.solarSaving), "Marketing P2800 uses retail price; optimized uses retail minus feed-in opportunity cost."],
-    ["Grid purchase / grid import base", kwh(m.gridPurchase), kwh(o.gridImportAfterPV), "Marketing uses annual load minus PV generation. Optimized subtracts direct self-use and stored solar."],
-    ["Arbitrage energy", kwh(m.arbitrageEnergy), kwh(o.arbitrageEnergy), "Same system. Difference comes from Marketing's grid-purchase basis vs optimized caps."],
-    ["Arbitrage saving", euro(m.arbitrageSaving), euro(o.arbitrageSaving), "Both multiply arbitrage energy by the same price spread."],
-    ["Total annual saving", euro(m.total), euro(o.total), "This is the final comparison under the same selected configuration."]
-  ];
-
-  document.getElementById("detailTable").innerHTML = rows.map(function(r) {
-    return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td class='muted'>" + r[3] + "</td></tr>";
-  }).join("");
-}
-
-function render() {
-  updateVisibility();
-
-  const c = cfg();
-  const cost = totalCost();
-  const m = marketingCalc();
-  const o = optimizedCalc();
-
-  document.getElementById("productMetric").textContent = c.productLabel;
-  document.getElementById("capacityMetric").textContent = c.capacity.toFixed(3).replace(/\.000$/, "") + " kWh";
-  document.getElementById("costMetric").textContent = cost ? euro(cost) : "Input";
-  document.getElementById("pvMetric").textContent = kwh(m.pvGeneration);
-  document.getElementById("loadMetric").textContent = kwh(v("annualLoad"));
-
-  document.getElementById("marketingSavings").textContent = euro(m.total);
-  document.getElementById("optimizedSavings").textContent = euro(o.total);
-
-  document.getElementById("marketingSummary").textContent =
-    c.productLabel + " · same capacity " + c.capacity.toFixed(3) + " kWh · moved energy " + kwh(m.storedEnergy) + " · arbitrage energy " + kwh(m.arbitrageEnergy);
-
-  document.getElementById("optimizedSummary").textContent =
-    c.productLabel + " · same capacity " + c.capacity.toFixed(3) + " kWh · stored solar " + kwh(o.storedSolar) + " · arbitrage energy " + kwh(o.arbitrageEnergy);
-
-  document.getElementById("marketingROI").textContent = m.roi ? "ROI " + pct(m.roi) : "ROI —";
-  document.getElementById("optimizedROI").textContent = o.roi ? "ROI " + pct(o.roi) : "ROI —";
-  document.getElementById("marketingPayback").textContent = m.payback ? "Payback " + m.payback.toFixed(1) + "Y" : "Payback —";
-  document.getElementById("optimizedPayback").textContent = o.payback ? "Payback " + o.payback.toFixed(1) + "Y" : "Payback —";
-
-  document.getElementById("mArbEnergy").textContent = kwh(m.arbitrageEnergy);
-  document.getElementById("oArbEnergy").textContent = kwh(o.arbitrageEnergy);
-  document.getElementById("mStored").textContent = kwh(m.storedEnergy);
-  document.getElementById("oStored").textContent = kwh(o.storedSolar);
-
-  drawChart(m, o);
-  renderTable(m, o);
-}
-
-document.querySelectorAll("input,select").forEach(function(el) {
-  el.addEventListener("input", render);
-  el.addEventListener("change", render);
-});
-window.onload = render;
 </script>
 </body>
 </html>
